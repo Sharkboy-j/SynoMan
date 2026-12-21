@@ -13,7 +13,7 @@ import (
 )
 
 type cpuTicks struct {
-	busy, total uint64
+	busy, idle, ioWait uint64
 }
 
 type diskCounters struct {
@@ -66,19 +66,31 @@ func (c *systemCollector) readCPU(stats *SystemStats) {
 		var ticks cpuTicks
 		for i, counter := range parts[1:9] {
 			count := systemCounter(counter)
-			ticks.total += count
-			if i != 3 && i != 4 {
+			switch i {
+			case 3:
+				ticks.idle = count
+			case 4:
+				ticks.ioWait = count
+			default:
 				ticks.busy += count
 			}
 		}
 		name := parts[0]
 		current[name] = ticks
-		usage := 0.0
-		if prev, ok := c.cpus[name]; ok && ticks.total > prev.total {
-			usage = math.Min(100, 100*float64(systemDelta(ticks.busy, prev.busy))/float64(ticks.total-prev.total))
+		usage, ioWait := 0.0, 0.0
+		if prev, ok := c.cpus[name]; ok {
+			// В Linux счётчик iowait может уменьшаться. Суммируем только неотрицательные приращения.
+			busy := systemDelta(ticks.busy, prev.busy)
+			wait := systemDelta(ticks.ioWait, prev.ioWait)
+			total := busy + wait + systemDelta(ticks.idle, prev.idle)
+			if total > 0 {
+				usage = 100 * float64(busy) / float64(total)
+				ioWait = 100 * float64(wait) / float64(total)
+			}
 		}
 		if name == "cpu" {
-			stats.CPU, stats.CPUTime = usage, ticks.total
+			stats.CPU, stats.IOWait = usage, ioWait
+			stats.CPUTime = ticks.busy + ticks.idle + ticks.ioWait
 		} else {
 			stats.Cores = append(stats.Cores, usage)
 		}

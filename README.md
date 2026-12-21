@@ -66,11 +66,15 @@ The script verifies the collector against the packaged checksum, grants the coll
 
 **Units.** Use **MiB / MB** in the top toolbar to choose binary units (powers of 1024, the default) or decimal units (powers of 1000) for all sizes and transfer rates in bytes. Your browser remembers the choice. Bit rates and negotiated port speeds always use decimal units.
 
+**CPU.** The overall CPU charts show active CPU usage in blue and **I/O wait** in orange. Both use a percentage of total CPU time. Linux estimates how much time CPUs were idle with pending I/O. This is separate from active usage and from drive activity.
+
 **Memory.** The purple line shows all occupied RAM, including the cache shown in orange. In **Resources → Memory**, **Free** shows unused RAM. **Available** estimates how much RAM Linux can provide to applications without swapping, including memory it can reclaim from cache.
 
-**Processes.** Search by name, PID or user. Select a row to chart CPU, resident memory, disk reads and writes, and network traffic. Use **Ended processes** to inspect a process that exited during the selected period.
+**Processes.** Expand a Docker container or a shared service group to see its processes. Search by container name, process name, PID or user to expand matches automatically. Select a process to chart CPU, resident memory, disk reads and writes, and network traffic. Use **Ended processes** to inspect processes that exited during the selected period.
 
-**Process and group memory.** **RSS** shows the resident memory of a single process. **Group RAM** includes **Group cache** and covers the entire container or service. Processes in the same Linux memory group share these figures, so count them only once. Select a row to see the group total and its cache on a separate chart. A dash means no separate group measurement is available.
+**Process and group memory.** Each process has its own **RSS**. The group row shows **Group RAM** and the **Group cache** included in that total only once. Select a process for a separate chart of both group measurements. A dash means no separate measurement is available.
+
+SynoMan reads container names from local Docker metadata using the collector's existing read permissions. If the metadata is unavailable, the table shows a short container ID. Names refresh within 30 seconds.
 
 ![Switching between rsync and ffmpeg updates the CPU, RSS, group memory, disk and network charts](docs/animations/process.gif)
 

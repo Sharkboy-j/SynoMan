@@ -19,7 +19,10 @@ const states = {
     Z:labels.zombie,T:labels.stopped,t:labels.tracing,X:labels.ended
 };
 const collator = new Intl.Collator(locale);
-const identity = proc => proc.PID + '-' + proc.Start;
+const identity = proc => proc.members ? 'group:' + proc.Group.Name : proc.PID + '-' + proc.Start;
+const expandedGroups = new Set();
+const collapsedSearchGroups = new Set();
+const groupTitle = group => group.Container ? 'Docker · ' + group.Container : group.Name;
 const processProtocols = () => system.ProcessUDP ? 'TCP + UDP' : labels.tcpOnly;
 let version = 0, view = 'overview', resource = 'cpu';
 let selected = null, paused = false, topology = '', sortKey = 'CPU', descending = true;
@@ -27,7 +30,10 @@ let system, processes = [], oldest, frozenOrder;
 let devices = [], selectedDisk = null, bits = false;
 const networkRX = series(labels.receive,colors.receive,p => p.Rx);
 const networkTX = series(labels.send,colors.send,p => p.Tx);
-const overallCPU = series(labels.utilization,colors.cpu,p => p.CPU);
+const cpuLines = [
+    series(labels.utilization,colors.cpu,p => p.CPU),
+    series(labels.ioWait,colors.send,p => p.IOWait,labels.ioWaitHelp)
+];
 const occupiedMemory = p => p.MemoryOccupied ?? p.Memory;
 const memoryPercent = p => pct(percentOf(occupiedMemory(p),system.MemoryTotal));
 const memoryLines = [
@@ -41,7 +47,8 @@ const diskNote = id => p => labels.shortRead + ' ' + rate(p.Storage[id]?.[1]) + 
 
 function resources() {
     return [
-        {id:'cpu',title:labels.processor,icon:'cpu',lines:[overallCPU],format:pct,max:100,note:cpuNote},
+        {id:'cpu',title:labels.processor,icon:'cpu',lines:cpuLines,format:pct,max:100,
+            shortLabels:[labels.cpu,labels.ioWait]},
         {id:'ram',title:labels.memory,icon:'memory',lines:memoryLines,format:bytes,max:system.MemoryTotal,
             primary:memoryPercent,shortLabels:[labels.shortOccupied,labels.cache]},
         {id:'hdd',title:'HDD',icon:'disk',lines:[busyLine('hdd',colors.disk)],format:pct,max:100,note:diskNote('hdd')},
@@ -83,7 +90,7 @@ function detail() {
     const model = $('#model');
     if (resource === 'cpu') {
         model.textContent = system.Processor;
-        add(labels.overallCPU,[overallCPU],pct,{size:'full',max:100,note:cpuNote});
+        add(labels.overallCPU,cpuLines,pct,{size:'full',max:100,shortLabels:current.shortLabels,extra:cpuNote});
         system.Cores.forEach((_,i) => {
             add(labels.cpu + ' ' + i,[series(labels.utilization,colors.cpu,p => p.Cores[i])],pct,{
                 max:100,note:() => labels.logicalCPU + ' ' + i
@@ -227,6 +234,7 @@ function setView(next) {
 
 function selectProcess(p) {
     selected = p;
+    if (p?.Group) expandedGroups.add(p.Group.Name);
     for (const sample of samples) delete sample.Process;
     setView('tasks');
     subscribe();
@@ -247,7 +255,18 @@ for (const header of headers) {
     btn.addEventListener('click',() => changeSort(header));
 }
 
-function makeRow() {
+function activateRow(p) {
+    if (p.members == null) {
+        selectProcess(p);
+        return;
+    }
+    const toggles = search.value.trim() ? collapsedSearchGroups : expandedGroups;
+    if (toggles.has(p.Group.Name)) toggles.delete(p.Group.Name);
+    else toggles.add(p.Group.Name);
+    renderTable();
+}
+
+function makeRow(group) {
     const tr = document.createElement('tr');
     tr.tabIndex=0;
     for (const header of headers) {
@@ -257,11 +276,19 @@ function makeRow() {
             cell.style.setProperty('--bar',header.dataset.key === 'CPU' ? '#9ecfff8a' : '#cbb4f678');
         }
     }
-    tr.addEventListener('click',() => selectProcess(tr.process));
+    if (group) {
+        tr.className = 'process-group';
+        tr.cells[0].colSpan = 3;
+        tr.cells[1].hidden = tr.cells[2].hidden = true;
+        const label = element('div',tr.cells[0],'group-label');
+        element('span',label,'group-name');
+        element('span',label,'group-count');
+    }
+    tr.addEventListener('click',() => activateRow(tr.process));
     tr.addEventListener('keydown',event => {
         if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
-            selectProcess(tr.process);
+            activateRow(tr.process);
         }
     });
     return tr;
@@ -270,24 +297,95 @@ function makeRow() {
 function updateRow(tr,p) {
     tr.process = p;
     const closed = p.Last != null;
-    const fields = [p.Name,p.PID,p.User,closed ? '—' : pct(p.CPU),closed ? '—' : bytes(p.Memory),
-        closed ? '—' : bytes(p.Group?.Cache),closed ? '—' : bytes(p.Group?.Total),
+    const memory = closed ? null : p.Group;
+    const fields = [p.Name,p.PID,p.User,closed ? '—' : pct(p.CPU),p.members ? '' : bytes(closed ? null : p.Memory),
+        p.child ? '' : bytes(memory?.Cache),p.child ? '' : bytes(memory?.Total),
         p.IOAvailable && closed === false ? rate(p.Read) : '—',p.IOAvailable && closed === false ? rate(p.Write) : '—',
         closed ? '—' : rate(p.Rx),closed ? '—' : rate(p.Tx),
         closed ? '—' : p.Threads,closed ? clock(p.Last).slice(0,8) : states[p.State] || p.State];
     fields.forEach((text,i) => {
+        if (p.members && i<3) return;
         const cell = tr.cells[i];
         if (i>=3 && i<fields.length-1) showReading(cell,String(text));
         else if (cell.textContent !== String(text)) cell.textContent = text;
     });
     tr.cells[3].style.setProperty('--share', (closed ? 0 : p.CPU) + '%');
-    tr.cells[4].style.setProperty('--share', (closed ? 0 : Math.min(100,percentOf(p.Memory,system.MemoryTotal)))+'%');
+    tr.cells[4].style.setProperty('--share', (closed || p.members ? 0 : Math.min(100,percentOf(p.Memory,system.MemoryTotal)))+'%');
     if (closed === false) {
-        tr.cells[5].title = p.Group ? p.Group.Name + ' · ' + labels.groupCacheHelp : labels.groupUnavailable;
-        tr.cells[6].title = p.Group ? p.Group.Name + ' · ' + labels.groupTotalHelp : labels.groupUnavailable;
+        tr.cells[5].title = p.Group ? groupTitle(p.Group) + ' · ' + labels.groupCacheHelp : labels.groupUnavailable;
+        tr.cells[6].title = p.Group ? groupTitle(p.Group) + ' · ' + labels.groupTotalHelp : labels.groupUnavailable;
     }
+    if (p.members) {
+        tr.setAttribute('aria-expanded',String(p.expanded));
+        tr.querySelector('.group-name').textContent = p.Name;
+        tr.querySelector('.group-count').textContent = p.members.length + ' PID';
+        tr.title = groupTitle(p.Group) + ' · ' + (p.expanded ? labels.collapseGroup : labels.expandGroup);
+        return;
+    }
+    tr.classList.toggle('group-child',p.child === true);
     tr.setAttribute('aria-selected',String(selected != null && identity(selected) === identity(p)));
     tr.title = p.Name + ' · PID ' + p.PID + ' · ' + p.User + (closed ? ' · ' + labels.lastActive + ' ' + clock(p.Last) : ' · ' + labels.openCharts);
+}
+
+function groupSummary(members) {
+    const first = members[0], group = first.Group;
+    const summary = {
+        members,Group:group,Name:group.Container || group.Name.split('/').at(-1),
+        State:group.Container ? 'Docker' : labels.group,User:first.User,PID:first.PID,Last:first.Last,
+        CPU:0,Memory:0,Threads:0,Read:0,Write:0,Rx:0,Tx:0,IOAvailable:true
+    };
+    for (const p of members) {
+        summary.CPU += p.CPU;
+        summary.Threads += p.Threads;
+        summary.Read += p.Read;
+        summary.Write += p.Write;
+        summary.IOAvailable &&= p.IOAvailable;
+        summary.Rx = usable(p.Rx) && summary.Rx>=0 ? summary.Rx+p.Rx : -1;
+        summary.Tx = usable(p.Tx) && summary.Tx>=0 ? summary.Tx+p.Tx : -1;
+        if (p.Last != null) summary.Last = Math.max(summary.Last,p.Last);
+        // RSS может включать одни и те же страницы. Максимум нужен только для сортировки.
+        summary.Memory = Math.max(summary.Memory,p.Memory);
+        summary.PID = Math.min(summary.PID,p.PID);
+    }
+    summary.CPU = Math.min(100,summary.CPU);
+    return summary;
+}
+
+function processRows(list,query,compare) {
+    const groups = new Map(), top = [];
+    const matches = p => query === '' || (p.Name+' '+p.PID+' '+p.User).toLowerCase().includes(query);
+    for (const p of list) {
+        if (p.Group == null) {
+            if (matches(p)) top.push(p);
+            continue;
+        }
+        const name = p.Group.Name;
+        if (groups.has(name) === false) groups.set(name,[]);
+        groups.get(name).push(p);
+    }
+    let count = top.length;
+    for (const [name,members] of groups) {
+        const group = members[0].Group;
+        const label = group.Container || name.split('/').at(-1);
+        const visible = query === '' || label.toLowerCase().includes(query) ? members : members.filter(matches);
+        if (visible.length === 0) continue;
+        count += visible.length;
+        if (members.length === 1 && group.Container == null) {
+            top.push(members[0]);
+            continue;
+        }
+        const summary = groupSummary(members);
+        summary.expanded = query ? collapsedSearchGroups.has(name) === false : expandedGroups.has(name);
+        if (summary.expanded) summary.children = visible.sort(compare);
+        top.push(summary);
+    }
+    showReading($('#count'),query ? count + ' ' + labels.of + ' ' + list.length : String(count));
+    const flat = [];
+    for (const p of top.sort(compare)) {
+        flat.push(p);
+        if (p.expanded) for (const child of p.children) flat.push({...child,child:true});
+    }
+    return flat;
 }
 
 function renderTable() {
@@ -295,8 +393,6 @@ function renderTable() {
     const historical = archive.checked;
     const list = historical ? [...ended.values()] : processes;
     const query = search.value.trim().toLowerCase();
-    const matches = list.filter(p => query === '' || (p.Name+' '+p.PID+' '+p.User).toLowerCase().includes(query));
-    showReading($('#count'),query ? matches.length + ' ' + labels.of + ' ' + list.length : String(list.length));
     const column = historical && ['Name','PID','User'].includes(sortKey) === false ? 'Last' : sortKey;
     headers.at(-1).querySelector('button').textContent = historical ? labels.ended : labels.state;
     headers.at(-1).dataset.key = historical ? 'Last' : 'State';
@@ -311,8 +407,11 @@ function renderTable() {
         else header.removeAttribute('aria-sort');
     }
     const groupKey = column === 'GroupCache' ? 'Cache' : column === 'GroupTotal' ? 'Total' : null;
-    const sortValue = p => groupKey ? p.Group?.[groupKey] : p[column];
-    matches.sort((a,b) => {
+    const sortValue = p => {
+        if ((column === 'Read' || column === 'Write') && p.IOAvailable === false) return undefined;
+        return groupKey ? p.Group?.[groupKey] : p[column];
+    };
+    matchingRows = processRows(list,query,(a,b) => {
         if (frozenOrder) return (frozenOrder.get(identity(a)) ?? Infinity) - (frozenOrder.get(identity(b)) ?? Infinity);
         const left = sortValue(a), right = sortValue(b);
         if (usable(left) !== usable(right)) return usable(left) ? -1 : 1;
@@ -320,8 +419,7 @@ function renderTable() {
         const cmp = typeof left === 'string' ? collator.compare(left,right) : left - right;
         return (descending ? -cmp : cmp) || a.PID-b.PID;
     });
-    matchingRows = matches;
-    $('#empty').hidden = matches.length > 0;
+    $('#empty').hidden = matchingRows.length > 0;
     renderVisibleRows();
 }
 
@@ -354,7 +452,7 @@ function renderVisibleRows() {
         const id = identity(p);
         let row = rows.get(id);
         if (row == null) {
-            row=makeRow();
+            row=makeRow(p.members != null);
             rows.set(id,row);
         }
         updateRow(row,p);
@@ -384,12 +482,11 @@ function render() {
         const group = (p || selected).Group;
         const details = ['PID ' + selected.PID,selected.User,p ? (states[p.State] || p.State) : labels.ended,processProtocols()];
         if (group) {
-            const docker = group.Name.match(/(?:^|\/)(?:docker\/|docker-)([a-f0-9]{12})[a-f0-9]{52}(?:\.scope)?$/);
-            details.push(docker ? 'Docker ' + docker[1] : labels.group + ' ' + group.Name.split('/').at(-1));
+            details.push(group.Container ? groupTitle(group) : labels.group + ' ' + group.Name.split('/').at(-1));
             if (p) details.push(labels.groupProcesses + ' ' + processes.filter(row => row.Group?.Name === group.Name).length);
         }
         info.textContent = details.join(' · ');
-        info.title = group ? group.Name + ' · ' + labels.groupTotalHelp : labels.groupUnavailable;
+        info.title = group ? groupTitle(group) + ' · ' + labels.groupTotalHelp : labels.groupUnavailable;
     }
     renderTable();
     refreshCharts();
@@ -539,7 +636,7 @@ archive.addEventListener('change',() => {
     $('#list').scrollTop=0;
     selectProcess(null);
 });
-search.addEventListener('input',() => {$('#list').scrollTop=0;renderTable();});
+search.addEventListener('input',() => {collapsedSearchGroups.clear();$('#list').scrollTop=0;renderTable();});
 $('#list').addEventListener('scroll',renderVisibleRows,{passive:true});
 body.addEventListener('pointerdown',() => {
     frozenOrder=new Map(matchingRows.map((p,i) => [identity(p),i]));

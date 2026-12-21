@@ -17,7 +17,7 @@ const (
 type SystemStats struct {
 	ProcessUDP                                   bool
 	Host, Model, Processor                       string
-	CPU                                          float64
+	CPU, IOWait                                  float64
 	Cores                                        []float64
 	MemoryUsed, MemoryTotal, SwapUsed, SwapTotal uint64
 	MemoryOccupied, MemoryCached                 uint64
@@ -43,6 +43,7 @@ type NetworkStats struct {
 
 type groupMemory struct {
 	Name         string
+	Container    string `json:",omitempty"`
 	Cache, Total uint64
 }
 
@@ -76,7 +77,7 @@ type point struct {
 	IntervalMS                   int
 	Rx, Tx                       uint64
 	T                            int64
-	CPU                          float32
+	CPU, IOWait                  float32
 	Cores                        []float32
 	Memory, Swap                 uint64
 	MemoryOccupied, MemoryCached uint64
@@ -133,7 +134,8 @@ func percent(n float64) float32 {
 }
 
 func systemPoint(at int64, sys SystemStats) point {
-	p := point{T: at, CPU: percent(sys.CPU), Memory: sys.MemoryUsed, Swap: sys.SwapUsed,
+	p := point{T: at, CPU: percent(sys.CPU), IOWait: percent(sys.IOWait),
+		Memory: sys.MemoryUsed, Swap: sys.SwapUsed,
 		MemoryOccupied: sys.MemoryOccupied, MemoryCached: sys.MemoryCached,
 		Storage: make(map[string][4]float32), Net: make(map[string][2]float32)}
 	for _, core := range sys.Cores {

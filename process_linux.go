@@ -19,6 +19,7 @@ type processCounters struct {
 type processCollector struct {
 	network           processNetwork
 	groups            map[string]*groupMemory
+	containers        map[string]containerName
 	previous, current map[int]processCounters
 	lastSample        time.Time
 	lastCPUTime       uint64
@@ -178,6 +179,7 @@ func (c *processCollector) sample(now time.Time, cpuTime uint64) []ProcessStats 
 		c.current[pid] = current
 		processes = append(processes, p)
 	}
+	c.resolveContainers(now)
 	c.network.apply(processes, elapsed)
 	c.lastSample, c.lastCPUTime = now, cpuTime
 	c.previous, c.current = c.current, c.previous

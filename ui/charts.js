@@ -61,8 +61,8 @@ function showReading(target, text) {
     previous.animate({opacity:[1,0]},{...transition,fill:'forwards'}).onfinish = () => previous.remove();
 }
 
-function series(name,color,read) {
-    return {name,color,read};
+function series(name,color,read,help=name) {
+    return {name,color,read,help};
 }
 
 function chart(parent, title, lines, format, options={}) {
@@ -91,7 +91,7 @@ function chart(parent, title, lines, format, options={}) {
     const meta = element('div',box,'chart-meta');
     const keys = options.note ? [] : lines.map((line,i) => {
         const key = element('span',meta,'key');
-        key.title = line.name;
+        key.title = line.help;
         key.style.setProperty('--key',line.color);
         element('span',key,'key-label',line.name);
         element('span',key,'key-short',options.shortLabels?.[i] ?? (i === 0 ? '↓' : '↑'));
@@ -100,7 +100,7 @@ function chart(parent, title, lines, format, options={}) {
     if (keys.length===2) meta.classList.add('paired');
     if (options.shortLabels) meta.classList.add('named');
     const extra = options.extra ? element('span',meta,'chart-extra') : null;
-    if (extra) extra.title = options.extraTitle;
+    if (extra && options.extraTitle) extra.title = options.extraTitle;
     const spec = {box, grid, trace, canvas, lines, format, options, reading, keys, meta, extra, title};
     charts.push(spec);
     visibility.observe(canvas);
