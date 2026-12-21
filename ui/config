@@ -2,12 +2,13 @@
   "desktop.js": {
     "SYNO.SDS.HomeTaskManager.Application": {
       "type":"app","version":"@VERSION@","title":"app:title","allUsers":false,
+      "texts":"texts","preloadTexts":["app:title"],
       "allowMultiInstance":false,"allowStandalone":false,
       "appWindow":"SYNO.SDS.HomeTaskManager.Window","icon":"images/monitor_{0}.png",
       "depend":["SYNO.SDS.HomeTaskManager.Window"]
     },
     "SYNO.SDS.HomeTaskManager.Window": {
-      "type":"lib","title":"app:title","icon":"images/monitor_{0}.png","depend":[]
+      "type":"lib","title":"app:title","texts":"texts","icon":"images/monitor_{0}.png","depend":[]
     }
   }
 }
