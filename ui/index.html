@@ -10,6 +10,7 @@
 <script defer src="i18n.js?v=@VERSION@"></script>
 <script defer src="charts.js?v=@VERSION@"></script>
 <script defer src="app.js?v=@VERSION@"></script>
+<script defer src="updates.js?v=@VERSION@"></script>
 </head>
 <body id="task-manager-root">
 <header>
@@ -110,7 +111,24 @@
         </div>
     </section>
 </main>
-<footer hidden><span id="host"></span><span id="fps"></span><span id="history"></span><time></time></footer>
+<div id="updateNotice" hidden>
+    <div role="status" aria-atomic="true">
+        <strong id="updateTitle"></strong>
+        <div id="updateDetail"></div>
+    </div>
+    <button id="installUpdate" hidden data-i18n="installUpdate" aria-describedby="updateDetail"></button>
+    <a id="openReleases" hidden href="https://github.com/Sharkboy-j/SynoMan/releases/latest" target="_blank" rel="noopener noreferrer" data-i18n="openReleases"></a>
+    <button id="dismissUpdate" data-i18n-title="dismissUpdate" data-i18n-aria-label="dismissUpdate">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M5 15 15 5"/></svg>
+    </button>
+</div>
+<footer hidden>
+    <button id="checkUpdates" data-i18n-title="checkUpdates" data-i18n-aria-label="checkUpdates" aria-describedby="appVersion">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 8a7 7 0 1 0 0 4M17 3v5h-5"/></svg>
+        <span id="appVersion">v@VERSION@</span>
+    </button>
+    <span id="host"></span><span id="fps"></span><span id="history"></span><time></time>
+</footer>
 <div id="tip" hidden></div>
 </body>
 </html>

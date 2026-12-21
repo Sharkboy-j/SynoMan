@@ -36,9 +36,11 @@ build_payload() {
     done
     go build -buildvcs=false -trimpath -ldflags '-s -w' -o "$payload/bin/collector" .
     go build -buildvcs=false -trimpath -ldflags '-s -w' -o "$payload/ui/api.cgi" ./gateway
+    go build -buildvcs=false -trimpath -ldflags '-s -w' -o "$payload/bin/updater" ./updater
     chmod 700 "$payload/bin/collector"
     cp -R conf scripts "$root/"
     (cd "$payload/bin" && shasum -a 256 collector) > "$root/scripts/collector.sha256"
+    (cd "$payload/bin" && shasum -a 256 updater) > "$root/scripts/updater.sha256"
     cp ui/images/monitor_64.png "$root/PACKAGE_ICON.PNG"
     cp ui/images/monitor_256.png "$root/PACKAGE_ICON_256.PNG"
     tar --exclude=.DS_Store -czf "$root/package.tgz" -C "$payload" bin ui

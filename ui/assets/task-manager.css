@@ -136,7 +136,20 @@
 #task-manager-root tbody tr[aria-selected=true] td:first-child {box-shadow:inset 3px 0 var(--accent)}
 #task-manager-root #empty {padding:30px;text-align:center;color:var(--muted)}
 #task-manager-root footer {border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);padding:6px 20px;gap:22px;flex:none;background:#f9fbfd}
-#task-manager-root #host {margin-right:auto}
+#task-manager-root #host {margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#task-manager-root #checkUpdates {flex:none;gap:4px;padding:4px 5px;margin:-4px -5px;border-radius:4px;color:var(--accent)}
+#task-manager-root #checkUpdates svg {width:14px;height:14px}
+#task-manager-root #checkUpdates:disabled {color:var(--muted);cursor:progress}
+#task-manager-root #updateNotice {display:flex;align-items:center;gap:12px;flex:none;padding:9px 16px 9px 20px;background:#edf5ff;border-top:1px solid #d5e5f7}
+#task-manager-root #updateNotice [role=status] {flex:1;min-width:0;overflow-wrap:anywhere}
+#task-manager-root #updateTitle {font-weight:550}
+#task-manager-root #updateDetail {font-size:12px;color:var(--muted)}
+#task-manager-root #updateNotice.warning {background:#fff7e2;border-color:#f4e3b8;color:#764502}
+#task-manager-root #openReleases {white-space:nowrap;color:var(--accent)}
+#task-manager-root #installUpdate {background:var(--accent);color:white;border-radius:5px;font-weight:550;padding:6px 14px}
+#task-manager-root #installUpdate:hover {background:#075aaa}
+#task-manager-root #dismissUpdate {width:27px;height:27px;border-radius:4px;color:var(--muted)}
+#task-manager-root #dismissUpdate:hover {background:#ffffffab}
 #task-manager-root #resources {display:flex;flex:1;min-height:0}
 #task-manager-root aside {width:215px;overflow:auto;border-right:1px solid var(--line);flex:none}
 #task-manager-root aside .chart {width:100%;padding:13px 18px;gap:5px}
@@ -250,6 +263,7 @@
     #task-manager-root #details {padding:14px}
     #task-manager-root #detailCharts {gap:16px}
     #task-manager-root #host,#task-manager-root #fps {display:none}
+    #task-manager-root #updateNotice {padding:8px 10px;gap:6px}
     #task-manager-root footer {justify-content:space-between;padding:6px 10px;gap:6px}
 }
 @media (max-width:700px) {

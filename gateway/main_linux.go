@@ -3,6 +3,7 @@ package main
 import (
 	"compress/gzip"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net"
@@ -52,6 +53,43 @@ func administrator() bool {
 	return false
 }
 
+// Обновление не проходит через сборщик с доступом к данным чужих процессов.
+func handleUpdate(body []byte) bool {
+	var request struct {
+		Update  string
+		Version json.RawMessage
+	}
+	if json.Unmarshal(body, &request) != nil || request.Update == "" {
+		return false
+	}
+	fmt.Print("\r\n")
+	args := []string{request.Update}
+	switch request.Update {
+	case "check", "status":
+	case "install":
+		var version string
+		if json.Unmarshal(request.Version, &version) != nil || version == "" {
+			fmt.Print(`{"State":"failed"}`)
+			return true
+		}
+		args = append(args, version)
+	default:
+		fmt.Print(`{"State":"failed"}`)
+		return true
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "/var/packages/TaskManager/target/bin/updater", args...)
+	cmd.Env = []string{"PATH=/usr/bin:/bin"}
+	reply, err := cmd.Output()
+	if err != nil || json.Valid(reply) == false {
+		fmt.Print(`{"State":"unavailable"}`)
+	} else {
+		_, _ = os.Stdout.Write(reply)
+	}
+	return true
+}
+
 func main() {
 	fmt.Print("Content-Type: application/json; charset=utf-8\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n")
 	if os.Getenv("REQUEST_METHOD") != "POST" || os.Getenv("CONTENT_TYPE") != "application/json" ||
@@ -64,6 +102,10 @@ func main() {
 		fmt.Print("Status: 400 Bad Request\r\n\r\n{}")
 		return
 	}
+	body := make([]byte, length)
+	if _, err := io.ReadFull(os.Stdin, body); err != nil || handleUpdate(body) {
+		return
+	}
 	conn, err := net.DialTimeout("unix", "/var/packages/TaskManager/var/monitor.sock", time.Second)
 	if err != nil {
 		fmt.Print("Status: 503 Service Unavailable\r\n\r\n{\"Error\":\"offline\"}")
@@ -71,7 +113,7 @@ func main() {
 	}
 	defer func() { _ = conn.Close() }()
 	_ = conn.SetDeadline(time.Now().Add(12 * time.Second))
-	if _, err = io.CopyN(conn, os.Stdin, int64(length)); err != nil {
+	if _, err = conn.Write(body); err != nil {
 		return
 	}
 	if unix, ok := conn.(*net.UnixConn); ok {

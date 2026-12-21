@@ -1,0 +1,67 @@
+#!/bin/bash
+set -euo pipefail
+export PATH=/usr/syno/bin:/usr/syno/sbin:/usr/sbin:/usr/bin:/sbin:/bin
+package=$(cd "$(dirname "$0")/.." && pwd -P)
+helper=/usr/local/lib/synoman-updates
+units=/etc/systemd/system
+socket=synoman-update.socket
+service=synoman-update@.service
+[ "$(id -u)" = 0 ]
+if [[ ${1:-} == --disable ]]; then
+    systemctl stop "$socket"
+    systemctl disable "$socket"
+    rm -f "$units/$socket" "$units/$service" /run/synoman-update.json
+    systemctl daemon-reload
+    rm -f "$helper/updater" "$helper/enable-io"
+    rmdir "$helper"
+    exit 0
+fi
+[ "$#" = 0 ]
+
+# Запускаем от root только отдельную копию, сверенную с манифестом из scripts.
+for path in "$package" "$package/scripts" "$package/scripts/updater.sha256" "$package/scripts/enable-io" /usr/local/lib; do
+    [ "$(stat -c %u "$path")" = 0 ]
+done
+stage=$(mktemp -d /usr/local/lib/.synoman-updates.XXXXXXXX)
+trap 'rm -f "$stage/updater" "$stage/enable-io" "$stage/$socket" "$stage/$service"; rmdir "$stage"' EXIT
+install -m 700 "$package/target/bin/updater" "$stage/updater"
+(cd "$stage" && sha256sum -c "$package/scripts/updater.sha256")
+install -m 700 "$package/scripts/enable-io" "$stage/enable-io"
+cat > "$stage/$socket" <<'SOCKET'
+[Unit]
+Description=SynoMan signed updates
+
+[Socket]
+ListenStream=/run/synoman-update.sock
+SocketUser=root
+SocketGroup=nasmetrics
+SocketMode=0660
+Accept=yes
+MaxConnections=1
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target
+SOCKET
+cat > "$stage/$service" <<'SERVICE'
+[Unit]
+Description=Install a signed SynoMan update
+ConditionPathExists=/var/packages/TaskManager/INFO
+
+[Service]
+Type=oneshot
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+ExecStart=/usr/local/lib/synoman-updates/updater apply
+TimeoutStartSec=6min
+SERVICE
+
+install -d -m 700 -o root -g root "$helper"
+mv -fT "$stage/updater" "$helper/updater"
+mv -fT "$stage/enable-io" "$helper/enable-io"
+install -m 644 "$stage/$socket" "$stage/$service" "$units/"
+systemctl daemon-reload
+systemctl enable "$socket"
+systemctl restart "$socket"
+systemctl is-active "$socket"
