@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+export PATH=/usr/syno/bin:/usr/syno/sbin:/usr/sbin:/usr/bin:/sbin:/bin
+package=/var/packages/TaskManager
+manifest="$package/scripts/collector.sha256"
+[ "$(id -u)" = 0 ]
+[ "$(stat -c %u "$manifest")" = 0 ]
+target=$(readlink -f "$package/target")
+parent=$(dirname "$target")
+[ "$(stat -c %u "$parent")" = 0 ]
+[ "$(basename "$target")" = TaskManager ]
+# Дополнительные права получает только проверенная копия сборщика, вне каталога CGI.
+stage=$(mktemp -d "$parent/.taskmanager.XXXXXXXX")
+trap 'rm -f "$stage/collector"; rmdir "$stage"' EXIT
+install -m 750 -o root -g nasmetrics "$target/bin/collector" "$stage/collector"
+(cd "$stage" && sha256sum -c "$manifest")
+/usr/bin/setcap cap_dac_read_search,cap_sys_ptrace,cap_net_raw=ep "$stage/collector"
+mv -fT "$stage/collector" "$target/bin/collector"
+/usr/bin/getcap "$target/bin/collector"
+if synopkg is_onoff TaskManager >/dev/null 2>&1; then
+    synopkg restart TaskManager
+else
+    synopkg start TaskManager
+fi

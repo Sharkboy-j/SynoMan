@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title data-i18n="appTitle"></title>
+<link rel="icon" href="images/monitor_32.png">
+<link rel="stylesheet" href="assets/task-manager.css?v=@VERSION@">
+<script defer src="i18n.js?v=@VERSION@"></script>
+<script defer src="charts.js?v=@VERSION@"></script>
+<script defer src="app.js?v=@VERSION@"></script>
+</head>
+<body id="task-manager-root">
+<header>
+    <nav data-i18n-aria-label="sections">
+        <button data-view="overview" aria-pressed="true"><svg viewBox="0 0 20 20"><path d="M2 3h7v8H2zM12 3h6v4h-6zM2 14h7v3H2zM12 10h6v7h-6z"/></svg><span data-i18n="overview"></span></button>
+        <button data-view="tasks"><svg viewBox="0 0 20 20"><path d="M7 5h11M7 10h11M7 15h11M2 5h1M2 10h1M2 15h1"/></svg><span data-i18n="processes"></span></button>
+        <button data-view="resources"><svg viewBox="0 0 20 20"><path d="M1 11h4l3-7 4 12 3-7 2 2h2"/></svg><span data-i18n="resources"></span></button>
+        <button data-view="network"><svg viewBox="0 0 20 20"><path d="M6 3v14m-4-4 4 4 4-4m4 4V3m-4 4 4-4 4 4"/></svg><span data-i18n="network"></span></button>
+    </nav>
+    <div id="right">
+        <span id="status" data-i18n="connecting"></span>
+        <label class="refresh" data-i18n-title="intervalHelp">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 8a7 7 0 1 0 0 4M17 3v5h-5"/></svg>
+            <select id="interval" data-i18n-aria-label="refreshInterval">
+                <option value="250" data-i18n="ms250"></option>
+                <option value="500" selected data-i18n="ms500"></option>
+                <option value="1000" data-i18n="sec1"></option>
+                <option value="2000" data-i18n="sec2"></option>
+                <option value="5000" data-i18n="sec5"></option>
+            </select>
+        </label>
+        <div id="period" role="group" data-i18n-aria-label="chartPeriod">
+            <button data-seconds="5" data-i18n="sec5"></button>
+            <button data-seconds="15" aria-pressed="true" data-i18n="sec15"></button>
+            <button data-seconds="30" data-i18n="sec30"></button>
+            <button data-seconds="60" data-i18n="min1"></button>
+            <button data-seconds="300" data-i18n="min5"></button>
+            <button data-seconds="900" data-i18n="min15"></button>
+            <button data-seconds="3600" data-i18n="hour1"></button>
+        </div>
+        <button id="pause" data-i18n-aria-label="pauseView" data-i18n-title="pauseView">
+            <svg viewBox="0 0 20 20"><path d="M7 4v12M13 4v12" stroke-width="3"/></svg>
+        </button>
+    </div>
+</header>
+<div id="intervalError" role="alert" hidden data-i18n="intervalError"></div>
+<div id="notice" role="status" data-i18n="connectingService"></div>
+<main hidden>
+    <section id="overview">
+        <div class="summary charts"></div>
+    </section>
+    <section id="resources" hidden>
+        <aside data-i18n-aria-label="nasResources"></aside>
+        <div id="details">
+            <div class="heading">
+                <button id="allDisks" hidden data-i18n="allDisks"></button>
+                <h1></h1><span id="model"></span>
+            </div>
+            <div id="detailCharts" class="charts"></div>
+        </div>
+    </section>
+    <section id="network" hidden>
+        <div class="heading">
+            <h1 data-i18n="networkAdapters"></h1>
+            <div id="units" role="group" data-i18n-aria-label="speedUnits">
+                <button aria-pressed="true" data-bits="false" data-i18n="bytesPerSecond"></button>
+                <button aria-pressed="false" data-bits="true" data-i18n="bitsPerSecond"></button>
+            </div>
+        </div>
+        <div id="traffic" class="charts"></div>
+        <h2 data-i18n="physicalPorts"></h2>
+        <div id="ports" class="charts adapters"></div>
+        <h2 id="virtualTitle" data-i18n="virtualInterfaces"></h2>
+        <div id="virtual" class="charts adapters"></div>
+    </section>
+    <section id="tasks">
+        <div id="selected" hidden>
+            <div class="heading"><h2></h2><span id="identity"></span><button id="close" data-i18n-title="closeCharts" data-i18n-aria-label="closeCharts"><svg viewBox="0 0 20 20"><path d="m5 5 10 10M5 15 15 5"/></svg></button></div>
+            <div class="summary charts"></div>
+        </div>
+        <div class="tools">
+            <h2><span data-i18n="processes"></span> <span id="count"></span></h2>
+            <label id="ended"><input type="checkbox" id="archive"><span data-i18n="endedProcesses"></span></label>
+            <label id="filter"><svg viewBox="0 0 20 20"><circle cx="8" cy="8" r="5.5"/><path d="m12 12 5 5"/></svg><input type="search" id="search" data-i18n-placeholder="searchHint" data-i18n-aria-label="searchProcess"></label>
+        </div>
+        <div id="list">
+            <table>
+                <thead><tr>
+                    <th data-key="Name" data-i18n="processName"></th>
+                    <th data-key="PID">PID</th>
+                    <th data-key="User" data-i18n="user"></th>
+                    <th data-key="CPU" data-i18n-title="cpuShare" data-i18n="cpu"></th>
+                    <th data-key="Memory" data-i18n-title="rssHelp" data-i18n="memory"></th>
+                    <th data-key="Read" data-i18n-title="readHelp" data-i18n="read"></th>
+                    <th data-key="Write" data-i18n-title="writeHelp" data-i18n="write"></th>
+                    <th data-key="Rx" data-i18n-title="receiveHelp" data-i18n="receive"></th>
+                    <th data-key="Tx" data-i18n-title="sendHelp" data-i18n="send"></th>
+                    <th data-key="Threads" data-i18n="threads"></th>
+                    <th data-key="State" data-i18n="state"></th>
+                </tr></thead>
+                <tbody></tbody>
+            </table>
+            <div id="empty" hidden data-i18n="noProcesses"></div>
+        </div>
+    </section>
+</main>
+<footer hidden><span id="host"></span><span id="fps"></span><span id="history"></span><time></time></footer>
+<div id="tip" hidden></div>
+</body>
+</html>

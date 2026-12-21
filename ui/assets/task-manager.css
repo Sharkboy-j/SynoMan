@@ -1,0 +1,268 @@
+#task-manager-root {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+    color-scheme: light;
+    font: 13px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    color: #17283e;
+    background: white;
+    font-variant-numeric: tabular-nums;
+    --accent: #0965c0;
+    --muted: #52677e;
+    --line: #dde4ee;
+    --faint: #f5f8fc;
+}
+#task-manager-root,#task-manager-root * {box-sizing:border-box}
+#task-manager-root [hidden] {display:none!important}
+#task-manager-root button,#task-manager-root input {font:inherit;color:inherit}
+#task-manager-root button {border:0;background:transparent;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;padding:0}
+#task-manager-root button:hover {background:#f1f6fc}
+#task-manager-root button:focus-visible,#task-manager-root tr:focus-visible,#task-manager-root #interval:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+#task-manager-root svg {width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#task-manager-root header,#task-manager-root nav,#task-manager-root #right,#task-manager-root #period,#task-manager-root #units,#task-manager-root .tools,#task-manager-root .heading,#task-manager-root footer {display:flex;align-items:center}
+#task-manager-root header {flex:none;justify-content:space-between;border-bottom:1px solid var(--line);padding:0 16px;gap:10px}
+#task-manager-root nav {gap:4px}
+#task-manager-root nav button {height:51px;position:relative;color:var(--muted);font-weight:550;padding:0 13px}
+#task-manager-root nav button[aria-pressed=true] {color:var(--accent)}
+#task-manager-root nav button[aria-pressed=true]::after {content:"";position:absolute;inset:auto 10px -1px;height:3px;background:var(--accent)}
+#task-manager-root #right {gap:13px}
+#task-manager-root #status {display:flex;gap:7px;align-items:center;justify-content:flex-end;min-width:102px;color:var(--muted);font-size:12px;white-space:nowrap}
+#task-manager-root #status::before {content:"";width:7px;height:7px;background:#d68116;border-radius:50%}
+#task-manager-root #status.live::before {background:#169869}
+#task-manager-root .refresh {position:relative;display:flex;align-items:center;color:var(--muted)}
+#task-manager-root .refresh svg {position:absolute;left:8px;width:15px;height:15px;pointer-events:none}
+#task-manager-root #interval {width:98px;height:30px;padding-left:27px;border:1px solid var(--line);border-radius:6px;background-color:var(--faint);font:inherit;font-size:12px;font-weight:500;color:#45586f;cursor:pointer}
+#task-manager-root #interval:hover {background-color:#e5edf8}
+#task-manager-root :is(#period,#units) {background:var(--faint);border:1px solid var(--line);border-radius:6px;padding:2px;gap:1px}
+#task-manager-root :is(#period,#units) button {padding:4px 9px;font-size:12px;line-height:16px;border-radius:4px;font-weight:500;color:#45586f}
+#task-manager-root :is(#period,#units) button:hover {background:#e5edf8}
+#task-manager-root :is(#period,#units) button[aria-pressed=true] {background:#176bc2;color:white}
+#task-manager-root #pause,#task-manager-root #close {color:var(--muted);width:29px;height:29px;border-radius:4px;flex:none}
+#task-manager-root #pause {border:1px solid var(--line)}
+#task-manager-root #notice,#task-manager-root #intervalError {padding:14px 21px;color:#764502;background:#fff7e2;flex:none}
+#task-manager-root main {display:flex;flex-direction:column;flex:auto;min-height:0;overflow:auto}
+#task-manager-root #overview,#task-manager-root #selected {flex:none;border-bottom:1px solid var(--line)}
+#task-manager-root .charts {display:grid;min-width:0}
+#task-manager-root .summary {grid-template-columns:repeat(4,minmax(0,1fr))}
+#task-manager-root .summary .chart {padding-inline:16px}
+#task-manager-root .summary .chart-meta {font-size:11.5px;gap:8px}
+#task-manager-root #overview .plot {height:clamp(90px,18vh,230px)}
+#task-manager-root #fps {min-width:50px;text-align:right}
+#task-manager-root .reading {display:grid;min-width:0}
+#task-manager-root .reading > span {grid-area:1/1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#task-manager-root .reading > [aria-hidden] {pointer-events:none;user-select:none}
+#task-manager-root .chart-number,#task-manager-root .paired .key:nth-child(2) {text-align:right}
+#task-manager-root .chart {container-type:inline-size;display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:7px;min-width:0;position:relative;white-space:normal;justify-content:start;padding:16px 21px 12px}
+#task-manager-root button.chart:hover {background:#f6faff}
+#task-manager-root .chart + .chart {border-left:1px solid var(--line)}
+#task-manager-root .chart-top {display:flex;justify-content:space-between;align-items:baseline;gap:6px;min-width:0}
+#task-manager-root .chart-title {display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600;white-space:nowrap}
+#task-manager-root .chart-title svg {color:var(--ink);width:17px}
+#task-manager-root .chart-number {font-size:21px;font-weight:600;line-height:1.1;letter-spacing:-.4px;white-space:nowrap}
+#task-manager-root .chart-meta {display:flex;gap:14px;align-items:center;min-height:16px;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#task-manager-root .key {display:inline-flex;align-items:center;gap:4px;white-space:nowrap;min-width:0}
+#task-manager-root .key-number {overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#task-manager-root .key-short {display:none;color:var(--key);font-weight:700;font-size:13px;line-height:1}
+#task-manager-root .chart-meta.paired {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));height:18px;line-height:16px;align-items:center}
+#task-manager-root .chart-meta.paired .key:nth-child(2) {justify-self:end}
+#task-manager-root #traffic .chart-meta {grid-template-columns:156px 170px minmax(0,1fr)}
+#task-manager-root #traffic .key:nth-child(2) {justify-self:start}
+#task-manager-root .network-note {justify-self:end;font-size:12px}
+@container (max-width:620px) {
+    #task-manager-root #traffic .chart-meta {grid-template-columns:repeat(2,minmax(0,1fr))}
+    #task-manager-root #traffic .key:nth-child(2) {justify-self:end}
+    #task-manager-root .network-note {display:none}
+}
+@container (max-width:295px) {
+    #task-manager-root .paired .key-label,#task-manager-root .paired .key::before {display:none}
+    #task-manager-root .paired .key-short {display:inline}
+}
+@container (max-width:205px) {
+    #task-manager-root .paired .key {gap:2px;font-size:10.5px}
+    #task-manager-root .chart-title svg {display:none}
+}
+@container (max-width:175px) {
+    #task-manager-root .paired .key {font-size:10px}
+}
+#task-manager-root .key::before {flex:none;content:"";height:3px;width:10px;background:var(--key);border-radius:1px}
+#task-manager-root .plot {position:relative;height:clamp(80px,13vh,155px);min-width:0}
+#task-manager-root canvas {position:absolute;inset:0;width:100%;height:100%;display:block}
+#task-manager-root .compact {padding:12px 16px;gap:7px}
+#task-manager-root .compact .chart-title {font-size:12px;color:#384c63;font-weight:550}
+#task-manager-root .compact .chart-number {font-size:14px;letter-spacing:0}
+#task-manager-root .compact .plot {height:clamp(34px,5.6vh,66px)}
+#task-manager-root .compact .chart-meta:not(.paired) {font-size:11px;gap:6px;overflow:hidden;white-space:nowrap;display:block;text-overflow:ellipsis}
+#task-manager-root #tasks {display:flex;flex:auto;flex-direction:column;min-height:245px}
+#task-manager-root .tools {gap:18px;padding:13px 20px;flex:none}
+#task-manager-root h1,#task-manager-root h2 {font-size:16px;font-weight:600;line-height:1.3;margin:0}
+#task-manager-root h1 {font-size:21px}
+#task-manager-root .tools h2 {margin-right:auto;white-space:nowrap}
+#task-manager-root #count {display:inline-block;font-size:13px;font-weight:400;color:var(--muted);padding-left:4px}
+#task-manager-root #ended,#task-manager-root #filter {display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
+#task-manager-root #archive {accent-color:var(--accent);margin:0}
+#task-manager-root #filter {border:1px solid #cdd7e3;border-radius:5px;width:246px;min-width:0;padding:0 9px;height:31px}
+#task-manager-root #filter svg {width:16px}
+#task-manager-root #search {background:none;border:none;padding:0;outline:none;width:100%;min-width:0;color:#1b344c}
+#task-manager-root #search::placeholder {color:#687c90}
+#task-manager-root #filter:focus-within {border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#task-manager-root #list {overflow:auto;min-height:180px;flex:1;border-top:1px solid var(--line)}
+#task-manager-root table {width:100%;min-width:1060px;text-align:right;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:12.5px}
+#task-manager-root th,#task-manager-root td {padding:0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:33px;border-bottom:1px solid #edf1f6}
+#task-manager-root th {position:sticky;z-index:2;top:0;background:#f4f7fb;color:#435871;font-size:12px;font-weight:500;border-color:var(--line);border-right:1px solid #e3eaf1;height:32px}
+#task-manager-root th button {width:100%;height:100%;justify-content:end;gap:4px}
+#task-manager-root th button:hover,#task-manager-root th:hover {color:var(--accent);background:#edf4fd}
+#task-manager-root th[aria-sort] {color:#075aaa;background:#e6f1ff}
+#task-manager-root th[aria-sort] button::after {content:"";width:5px;height:5px;transform:rotate(45deg);border-right:1.5px solid;border-bottom:1.5px solid;margin-bottom:3px}
+#task-manager-root th[aria-sort=ascending] button::after {transform:rotate(225deg);margin:3px 0 0}
+#task-manager-root th[data-key="Name"] {width:16%}
+#task-manager-root th[data-key="PID"],#task-manager-root th[data-key="CPU"] {width:6%}
+#task-manager-root th[data-key="User"] {width:13%}
+#task-manager-root th[data-key="Threads"] {width:7%}
+#task-manager-root th:last-child {width:10%}
+#task-manager-root :is(th,td):is(:first-child,:nth-child(3),:last-child) {text-align:left}
+#task-manager-root th:is(:first-child,:nth-child(3),:last-child) button {justify-content:start}
+#task-manager-root :is(th,td):first-child {padding-left:20px}
+#task-manager-root td:first-child {font-weight:500}
+#task-manager-root td:is(:nth-child(3),:last-child) {color:var(--muted)}
+#task-manager-root td.load {background:linear-gradient(var(--bar),var(--bar)) right center / var(--share) 100% no-repeat}
+@media (prefers-reduced-motion:no-preference) {
+    #task-manager-root td.load {transition:background-size 190ms ease-in-out}
+}
+#task-manager-root tbody tr {cursor:pointer}
+#task-manager-root tbody tr:hover {background:#f0f6fd}
+#task-manager-root tbody tr[aria-selected=true] {background:#e0efff}
+#task-manager-root tbody tr[aria-selected=true] td:first-child {box-shadow:inset 3px 0 var(--accent)}
+#task-manager-root #empty {padding:30px;text-align:center;color:var(--muted)}
+#task-manager-root footer {border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);padding:6px 20px;gap:22px;flex:none;background:#f9fbfd}
+#task-manager-root #host {margin-right:auto}
+#task-manager-root #resources {display:flex;flex:1;min-height:0}
+#task-manager-root aside {width:215px;overflow:auto;border-right:1px solid var(--line);flex:none}
+#task-manager-root aside .chart {width:100%;padding:13px 18px;gap:5px}
+#task-manager-root aside .chart+.chart {border-left:none;border-top:1px solid #e9eef5}
+#task-manager-root aside .chart[aria-pressed=true] {background:#edf5ff;box-shadow:inset 3px 0 var(--ink)}
+#task-manager-root aside .plot {height:41px}
+#task-manager-root #details {flex:auto;min-width:0;overflow:auto;padding:21px 26px}
+#task-manager-root .heading {gap:12px;flex-wrap:wrap}
+#task-manager-root #model,#task-manager-root #identity {color:var(--muted);font-size:12px;margin-left:auto}
+#task-manager-root #detailCharts {grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:22px}
+#task-manager-root #detailCharts .chart {padding:0;border-left:none}
+#task-manager-root #detailCharts .plot {height:clamp(95px,17vh,200px)}
+#task-manager-root #detailCharts .full {grid-column:1/-1}
+#task-manager-root #detailCharts .full .plot {height:clamp(155px,28vh,360px)}
+#task-manager-root #detailCharts .full .chart-number {font-size:24px}
+#task-manager-root #allDisks {color:var(--accent);font-weight:550;padding:4px 6px}
+#task-manager-root .storage-summary,#task-manager-root .storage {grid-column:1/-1;min-width:0}
+#task-manager-root .storage-summary {display:grid;grid-template-columns:1fr 1.25fr 0.85fr;gap:18px}
+#task-manager-root .storage h2 {margin-bottom:11px;font-size:15px}
+#task-manager-root .storage-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+#task-manager-root #detailCharts .storage-grid .chart {padding:12px 14px;gap:6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+#task-manager-root .storage-grid .chart[aria-pressed=true] {background:#edf5ff;box-shadow:inset 3px 0 var(--ink)}
+#task-manager-root .storage-grid .chart-title {font-size:13px;font-weight:600}
+#task-manager-root .storage-grid .chart-number {color:var(--ink);font-size:15px}
+#task-manager-root #detailCharts .storage-grid .plot {height:clamp(54px,9vh,105px)}
+@media (max-width:1060px) {
+    #task-manager-root .storage-summary {grid-template-columns:1.3fr 1fr}
+    #task-manager-root .storage-summary .chart:first-child {grid-column:1/-1}
+    #task-manager-root #detailCharts .storage-summary .plot {height:clamp(85px,13vh,135px)}
+}
+@media (max-width:475px) {
+    #task-manager-root .storage-summary {grid-template-columns:1fr}
+}
+#task-manager-root #selected .heading {padding:9px 18px 0 21px}
+#task-manager-root #selected .chart {padding-top:10px}
+#task-manager-root #tip {position:fixed;z-index:10;pointer-events:none;background:#182d43;color:white;border-radius:5px;padding:9px 12px;font-size:12px;line-height:1.7;box-shadow:0 2px 6px #0e23392b;white-space:pre-line}
+#task-manager-root #tip strong {display:block;font-weight:550;color:#c1d5e8}
+#task-manager-root #tip .interval {color:#c1d5e8;font-size:11px}
+#task-manager-root #network {overflow:auto;scrollbar-gutter:stable;padding:17px 20px 24px}
+#task-manager-root #network .heading {justify-content:space-between}
+#task-manager-root #network h2 {margin:19px 0 11px;font-size:15px}
+#task-manager-root #network h2 span {font-size:12px;color:var(--muted);font-weight:400;margin-left:10px}
+#task-manager-root #traffic .chart {padding:16px 0 0}
+#task-manager-root #traffic .plot {height:clamp(110px,20vh,210px)}
+#task-manager-root #traffic .chart-meta {font-size:13px}
+#task-manager-root #traffic .chart-number {font-size:23px}
+#task-manager-root .adapters {grid-template-columns:repeat(auto-fit,minmax(min(212px,100%),1fr));gap:0;border-left:1px solid var(--line);border-top:1px solid var(--line)}
+#task-manager-root .adapters .chart {background:white;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:11px 12px;gap:6px}
+#task-manager-root .adapters .chart-top {align-items:center}
+#task-manager-root .adapters .chart-title {font-size:13px}
+#task-manager-root .adapters .chart-number {font-size:11.5px;letter-spacing:0;font-weight:450;color:var(--muted)}
+#task-manager-root .adapters .connected .chart-number {color:#087352}
+#task-manager-root .adapters .chart-meta {font-size:11.5px;gap:4px}
+#task-manager-root .adapters .plot {height:58px}
+#task-manager-root .spacer td {height:0;padding:0;border:0}
+#task-manager-root #status {font-variant-numeric:tabular-nums}
+@media (max-width:1050px) {
+    #task-manager-root .summary {grid-template-columns:repeat(2,minmax(0,1fr))}
+    #task-manager-root .summary .chart:nth-child(3) {border-left:0}
+    #task-manager-root .summary .chart:nth-child(n+3) {border-top:1px solid var(--line)}
+    #task-manager-root #overview .plot,#task-manager-root #selected .plot {height:clamp(66px,10vh,110px)}
+}
+@media (max-width:1100px) {
+    #task-manager-root header {padding:0 10px} #task-manager-root nav button {padding:0 9px}
+    #task-manager-root #right {gap:9px}
+    #task-manager-root #period button {padding-inline:7px}
+}
+@media (max-width:1010px) {
+    #task-manager-root nav svg {display:none}
+}
+@media (max-width:980px) {
+    #task-manager-root .chart {padding:13px 14px 10px}
+    #task-manager-root .chart-meta {gap:6px;font-size:11px}
+    #task-manager-root .chart-number {font-size:18px}
+    #task-manager-root .compact {padding:10px}
+    #task-manager-root #units button {padding-inline:7px}
+    #task-manager-root #details {padding:18px}
+    #task-manager-root aside {width:172px}
+}
+@media (max-width:945px) {
+    #task-manager-root .chart-title {font-size:13px}
+    #task-manager-root .chart-title svg {display:none}
+    #task-manager-root .chart-number {font-size:16px}
+    #task-manager-root .tools {gap:10px;padding:10px 12px}
+    #task-manager-root #filter {width:210px}
+    #task-manager-root #detailCharts {grid-template-columns:1fr}
+    #task-manager-root nav button {gap:5px;padding:0 6px}
+}
+@media (max-width:900px) {
+    #task-manager-root header {flex-direction:column;gap:0;align-items:stretch}
+    #task-manager-root nav,#task-manager-root #right {justify-content:space-between}
+    #task-manager-root #status {justify-content:flex-start;margin-right:auto}
+    #task-manager-root nav button {height:40px;padding:0 6px}
+    #task-manager-root #right {padding:7px 0}
+}
+@media (max-width:740px) {
+    #task-manager-root #network {padding:12px}
+    #task-manager-root #network h1 {font-size:16px}
+    #task-manager-root .summary {grid-template-columns:1fr}
+    #task-manager-root .summary .chart:nth-child(n) {padding:10px 14px;gap:4px;border-top:0;border-left:none;border-bottom:1px solid var(--line)}
+    #task-manager-root #selected .plot {height:68px}
+    #task-manager-root #tasks {min-height:440px}
+    #task-manager-root #tasks:has(#selected:not([hidden])) {min-height:890px}
+    #task-manager-root .tools {flex-wrap:wrap}
+    #task-manager-root #filter {flex:auto}
+    #task-manager-root #resources {flex-direction:column}
+    #task-manager-root aside {width:100%;display:flex;overflow:auto;border-bottom:1px solid var(--line)}
+    #task-manager-root aside .chart {min-width:150px;padding:10px 13px}
+    #task-manager-root aside .plot {height:25px}
+    #task-manager-root aside .chart-meta,#task-manager-root aside .chart-meta.paired {display:none}
+    #task-manager-root #details {padding:14px}
+    #task-manager-root #detailCharts {gap:16px}
+    #task-manager-root #host,#task-manager-root #fps {display:none}
+    #task-manager-root footer {justify-content:space-between;padding:6px 10px;gap:6px}
+}
+@media (max-width:600px) {
+    #task-manager-root #right {display:grid;grid-template-columns:1fr auto auto;row-gap:6px}
+    #task-manager-root #period {grid-column:1/-1;grid-row:2}
+    #task-manager-root #period button {flex:auto}
+}
+@media (max-width:510px) {
+    #task-manager-root #period button {padding:4px 2px;font-size:11px}
+}
+@media (max-width:420px) {
+    #task-manager-root #units button {padding:4px 6px}
+    #task-manager-root #period {gap:0}
+    #task-manager-root #host,#task-manager-root #fps {display:none}
+    #task-manager-root nav button {padding:0 4px;font-size:12px}
+}

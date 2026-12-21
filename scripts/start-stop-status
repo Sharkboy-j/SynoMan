@@ -1,0 +1,46 @@
+#!/bin/sh
+set -eu
+package=/var/packages/TaskManager
+binary="$package/target/bin/collector"
+state="$package/var"
+pidfile="$state/collector.pid"
+umask 077
+
+# У процесса с дополнительными правами ссылка /proc/PID/exe может быть закрыта.
+started() {
+    awk '$2 == "(collector)" && $3 != "Z" {print $22}' "/proc/$1/stat" 2>/dev/null
+}
+
+running() {
+    [ -s "$pidfile" ] || return 1
+    read -r pid birth < "$pidfile" || return 1
+    case "$pid" in ''|*[!0-9]*) return 1 ;; esac
+    [ -n "$birth" ] && [ "$(started "$pid")" = "$birth" ] && kill -0 "$pid" 2>/dev/null
+}
+
+case "$1" in
+    start)
+        if running; then exit 0; fi
+        "$binary" </dev/null >>"$state/collector.log" 2>&1 &
+        pid=$!
+        sleep 1
+        echo "$pid $(started "$pid")" > "$pidfile"
+        running && [ -S "$state/monitor.sock" ] || exit 1
+        ;;
+    status)
+        running && [ -S "$state/monitor.sock" ] || exit 3
+        ;;
+    stop)
+        if running; then
+            kill "$pid"
+            for delay in 1 2 3 4 5; do
+                running || break
+                sleep 1
+            done
+            if running; then exit 1; fi
+        fi
+        rm -f "$pidfile" "$state/monitor.sock"
+        ;;
+    log) echo "$state/collector.log" ;;
+    *) exit 0 ;;
+esac

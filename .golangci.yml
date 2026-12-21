@@ -1,0 +1,6 @@
+version: "2"
+linters:
+  settings:
+    staticcheck:
+      # В проекте принято явно сравнивать логические значения с false.
+      checks: ["all", "-S1002"]
