@@ -30,10 +30,13 @@ let system, processes = [], oldest, frozenOrder;
 let devices = [], selectedDisk = null, bits = false;
 const networkRX = series(labels.receive,colors.receive,p => p.Rx);
 const networkTX = series(labels.send,colors.send,p => p.Tx);
+const hasCPUTime = p => usable(p.CPU) && usable(p.IOWait);
 const cpuLines = [
-    series(labels.utilization,colors.cpu,p => p.CPU),
-    series(labels.ioWait,colors.send,p => p.IOWait,labels.ioWaitHelp)
+    series(labels.activeCPU,colors.cpu,p => hasCPUTime(p) ? p.CPU : undefined),
+    series(labels.ioWait,colors.send,p => hasCPUTime(p) ? p.IOWait : undefined,labels.ioWaitHelp)
 ];
+const cpuTotal = series(labels.total,colors.send,p =>
+    hasCPUTime(p) ? Math.min(100,p.CPU+p.IOWait) : undefined,labels.totalCPUHelp);
 const occupiedMemory = p => p.MemoryOccupied ?? p.Memory;
 const memoryPercent = p => pct(percentOf(occupiedMemory(p),system.MemoryTotal));
 const memoryLines = [
@@ -41,14 +44,15 @@ const memoryLines = [
     series(labels.cache,colors.cache,p => p.MemoryCached)
 ];
 const totalRate = p => rate(p.Rx + p.Tx);
-const cpuNote = () => labels.logicalCPUs + ' · ' + system.Cores.length;
+const cpuNote = p => labels.idle + ' ' + (hasCPUTime(p) ? pct(100-cpuTotal.read(p)) : '—') +
+    '  ·  ' + labels.logicalCPUs + ' · ' + system.Cores.length;
 const busyLine = (id,color) => series(labels.activity,color,p => p.Storage[id]?.[0]);
 const diskNote = id => p => labels.shortRead + ' ' + rate(p.Storage[id]?.[1]) + ' · ' + labels.shortWrite + ' ' + rate(p.Storage[id]?.[2]);
 
 function resources() {
     return [
         {id:'cpu',title:labels.processor,icon:'cpu',lines:cpuLines,format:pct,max:100,
-            shortLabels:[labels.cpu,labels.ioWait]},
+            stackTotal:cpuTotal,shortLabels:[labels.shortActive,labels.ioWait]},
         {id:'ram',title:labels.memory,icon:'memory',lines:memoryLines,format:bytes,max:system.MemoryTotal,
             primary:memoryPercent,shortLabels:[labels.shortOccupied,labels.cache]},
         {id:'hdd',title:'HDD',icon:'disk',lines:[busyLine('hdd',colors.disk)],format:pct,max:100,note:diskNote('hdd')},
@@ -90,7 +94,8 @@ function detail() {
     const model = $('#model');
     if (resource === 'cpu') {
         model.textContent = system.Processor;
-        add(labels.overallCPU,cpuLines,pct,{size:'full',max:100,shortLabels:current.shortLabels,extra:cpuNote});
+        add(labels.overallCPU,cpuLines,pct,{size:'full',max:100,stackTotal:cpuTotal,
+            shortLabels:current.shortLabels,extra:cpuNote,extraTitle:labels.totalCPUHelp});
         system.Cores.forEach((_,i) => {
             add(labels.cpu + ' ' + i,[series(labels.utilization,colors.cpu,p => p.Cores[i])],pct,{
                 max:100,note:() => labels.logicalCPU + ' ' + i

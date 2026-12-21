@@ -80,7 +80,10 @@ const messages = {
 
     processor:['Processor','Процессор'],
     utilization:['Utilization','Загрузка'],
-    overallCPU:['Overall utilization','Общая загрузка'],
+    overallCPU:['Total including I/O wait','Загрузка с I/O wait'],
+    activeCPU:['Active CPU','Активная загрузка'],
+    shortActive:['Active','Активно'],
+    totalCPUHelp:['Active CPU plus I/O wait. The unfilled area is idle time.','Активная загрузка плюс I/O wait. Незакрашенная область показывает простой.'],
     ioWait:['I/O wait','I/O wait'],
     ioWaitHelp:['Share of total CPU time idle while I/O is pending. Excluded from active CPU usage.','Доля общего времени процессора в ожидании ввода-вывода. Учитывается отдельно от активной загрузки.'],
     logicalCPUs:['Logical processors','Логических процессоров'],

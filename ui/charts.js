@@ -84,6 +84,7 @@ function chart(parent, title, lines, format, options={}) {
     }
     label.append(title);
     const reading = element('span',header,'chart-number');
+    if (options.stackTotal) reading.title = options.stackTotal.help;
     const plot = element('div',box,'plot');
     const grid = element('canvas',plot);
     const canvas = element('canvas',plot);
@@ -101,7 +102,10 @@ function chart(parent, title, lines, format, options={}) {
     if (options.shortLabels) meta.classList.add('named');
     const extra = options.extra ? element('span',meta,'chart-extra') : null;
     if (extra && options.extraTitle) extra.title = options.extraTitle;
-    const spec = {box, grid, trace, canvas, lines, format, options, reading, keys, meta, extra, title};
+    // У верхней границы своя серия. В легенде и подсказке сохраняем исходные доли.
+    const curves = options.stackTotal ? [lines[0],options.stackTotal] : lines;
+    const details = options.stackTotal ? [...lines,options.stackTotal] : lines;
+    const spec = {box, grid, trace, canvas, lines, curves, details, format, options, reading, keys, meta, extra, title};
     charts.push(spec);
     visibility.observe(canvas);
     canvas.chart = spec;
@@ -284,14 +288,27 @@ function tangent(incoming,outgoing) {
     return 2*incoming*outgoing/(incoming+outgoing);
 }
 
-function curveTo(ctx,x0,y0,x1,y1,startSlope,endSlope=0) {
+const handleRatio = 0.4;
+function curveTo(ctx,x0,y0,x1,y1,startSlope,endSlope=0,area=null) {
     if (x1<=x0) return;
-    const handle = (x1-x0)*0.4;
+    const handle = (x1-x0)*handleRatio;
     // У последнего интервала среднее меняется на ходу. Не выпускаем кривую за границы показаний.
     const low = Math.min(y0,y1), high = Math.max(y0,y1);
     const startY = Math.max(low,Math.min(high,y0+handle*startSlope));
     const endY = Math.max(low,Math.min(high,y1-handle*endSlope));
     ctx.bezierCurveTo(x0+handle,startY,x1-handle,endY,x1,y1);
+    area?.bezierCurveTo(x0+handle,startY,x1-handle,endY,x1,y1);
+}
+
+function shadeBand(ctx,area,base,color) {
+    // Из верхней области исключаем нижнюю, чтобы их цвета не смешивались.
+    if (base) area.addPath(base);
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.28;
+    ctx.fill(area,'evenodd');
+    ctx.restore();
+    return area;
 }
 
 function prepare(spec) {
@@ -302,7 +319,7 @@ function prepare(spec) {
     const latest = samples.at(-1);
     const previous = samples.at(-2);
     const show = n => usable(n) ? format(n) : '—';
-    showReading(reading,options.primary ? options.primary(latest) : show(lines[0].read(latest)));
+    showReading(reading,options.primary ? options.primary(latest) : show((options.stackTotal || lines[0]).read(latest)));
     if (options.note) showReading(meta,options.note(latest));
     if (spec.extra) showReading(spec.extra,options.extra(latest));
     if (options.connected) spec.box.classList.toggle('connected',options.connected());
@@ -315,11 +332,11 @@ function prepare(spec) {
     const top=4, bottom=h-(axes ? 18 : 4), right=w-3;
     const xRate = right/span;
     const group = grouping(span,right);
-    const groups = group ? lines.map(line => aggregate(line,group)) : null;
+    const groups = group ? spec.details.map(line => aggregate(line,group)) : null;
     let scale = options.max;
     if (scale == null || scale<=0) {
         let peak = 0;
-        lines.forEach((line,index) => {
+        spec.details.forEach((line,index) => {
             for (const p of groups?.[index] || samples) {
                 const n = groups ? p?.n : line.read(p);
                 if (n > peak) peak=n;
@@ -345,34 +362,61 @@ function prepare(spec) {
     trace.lineJoin = 'round';
     trace.lineCap = 'round';
     const yAt = n => bottom - Math.min(1,n/scale)*(bottom-top);
-    spec.ends = lines.map((line,index) => {
-        const grouped = groups?.[index];
+    let base;
+    spec.ends = spec.curves.map((line,index) => {
+        const grouped = groups?.[spec.details.indexOf(line)];
         const points = grouped || samples;
+        const area = options.stackTotal ? new Path2D() : null;
         trace.beginPath();
         let prior = 0, before = null, anchor = 0, slope = 0;
+        function closeBand() {
+            if (area && prior) {
+                area.lineTo(anchor,bottom);
+                area.closePath();
+            }
+        }
         for (let i=0;i<points.length-1;i++) {
             const p=points[i];
             const n = grouped ? p?.n : line.read(p);
-            if (usable(n) === false) {prior=0;before=null;continue;}
+            if (usable(n) === false) {closeBand();prior=0;before=null;continue;}
             const x = (p.T-start)*xRate, y = yAt(n);
             if (prior===0 || p.gapBefore) {
+                closeBand();
                 slope=0;
                 // Среднее первого интервала относится и к его началу, а не только к концу.
-                trace.moveTo(grouped ? (p.first-start)*xRate : x,y);
+                const first = grouped ? (p.first-start)*xRate : x;
+                trace.moveTo(first,y);
                 trace.lineTo(x,y);
+                if (area) {
+                    area.moveTo(first,bottom);
+                    area.lineTo(first,y);
+                    area.lineTo(x,y);
+                }
             } else {
                 const next = points[i+1];
                 const nextN = grouped ? next?.n : line.read(next);
                 const connected = usable(nextN) && next.gapBefore !== true;
                 const incoming = (y-yAt(before))/(x-anchor);
                 const outgoing = connected ? (yAt(nextN)-y)/((next.T-p.T)*xRate) : 0;
-                const nextSlope = tangent(incoming,outgoing);
-                curveTo(trace,anchor,yAt(before),x,y,slope,nextSlope);
+                let nextSlope = tangent(incoming,outgoing);
+                if (area && connected) {
+                    // Ограничиваем сдвиг каждой контрольной точки половиной толщины полосы.
+                    // Тогда обе кривые сохраняют порядок даже при почти нулевом I/O wait.
+                    const wait = grouped ? groups[1][i]?.n : lines[1].read(p);
+                    const handle = Math.max(x-anchor,(next.T-p.T)*xRate)*handleRatio;
+                    const limit = usable(wait) ? (bottom-yAt(wait))/(2*handle) : 0;
+                    nextSlope = Math.max(-limit,Math.min(limit,nextSlope));
+                }
+                curveTo(trace,anchor,yAt(before),x,y,slope,nextSlope,area);
                 slope=nextSlope;
             }
             anchor=x;
             prior=p.T;
             before=n;
+        }
+        if (area) {
+            closeBand();
+            base = shadeBand(trace,area,base,line.color);
         }
         // Если почти вся память группы занята кэшем, пунктир оставляет видимой линию общего объёма.
         const dash = options.dashSecond && index === 1 ? [6,5] : null;
@@ -381,6 +425,10 @@ function prepare(spec) {
         trace.stroke();
         if (dash) trace.setLineDash([]);
         const to = grouped ? grouped.at(-1)?.n : line.read(latest);
+        if (area && grouped && before == null && usable(to)) {
+            anchor = (grouped.at(-1).first-start)*xRate;
+            before = to;
+        }
         const from = step ? (lastEnds?.[index]?.to ?? before) : null;
         return {from,to,anchor,before,slope,color:line.color,dash};
     });
@@ -406,6 +454,7 @@ function paint(spec,progress) {
     ctx.drawImage(trace,shift-spec.padding*zoom,bottom*(1-factor),(w+spec.padding)*zoom,h*factor);
     ctx.lineWidth=mini ? 1.4 : 1.7;
     ctx.lineCap='round';
+    let base;
     for (const end of ends) {
         if (usable(end.to) === false) continue;
         let y=yAt(end.to);
@@ -414,7 +463,17 @@ function paint(spec,progress) {
             ctx.beginPath();
             const x0=end.anchor*zoom+shift, y0=yAt(end.before);
             ctx.moveTo(x0,y0);
-            curveTo(ctx,x0,y0,right,y,end.slope*factor/zoom);
+            const area = spec.options.stackTotal ? new Path2D() : null;
+            if (area) {
+                area.moveTo(x0,bottom);
+                area.lineTo(x0,y0);
+            }
+            curveTo(ctx,x0,y0,right,y,end.slope*factor/zoom,0,area);
+            if (area) {
+                area.lineTo(right,bottom);
+                area.closePath();
+                base = shadeBand(ctx,area,base,end.color);
+            }
             if (end.dash) ctx.setLineDash(end.dash);
             ctx.strokeStyle=end.color;
             ctx.stroke();
@@ -431,7 +490,7 @@ function paint(spec,progress) {
         ctx.strokeStyle='#657f96';
         ctx.lineWidth=1;
         ctx.moveTo(x,top);ctx.lineTo(x,bottom);ctx.stroke();
-        if (spec.groups == null) for (const line of spec.lines) {
+        if (spec.groups == null) for (const line of spec.curves) {
             const n = line.read(marker);
             if (usable(n)) {
                 ctx.beginPath();ctx.fillStyle=line.color;
@@ -464,7 +523,7 @@ function locate(spec) {
     spec.marker=nearest;
     tip.replaceChildren();
     element('strong',tip,'',spec.title+' · '+clock(nearest.T));
-    spec.lines.forEach((line,index) => {
+    spec.details.forEach((line,index) => {
         const n=line.read(nearest);
         element('div',tip,'',line.name+'  '+(usable(n) ? spec.format(n) : '—'));
         const interval=spec.groups?.[index].find(p => p && p.first<=nearest.T && nearest.T<=p.T);
@@ -472,6 +531,10 @@ function locate(spec) {
             element('div',tip,'interval',averagePeriod(spec.group)+' · '+spec.format(interval.n)+' · '+labels.peak+' '+spec.format(interval.peak));
         }
     });
+    if (spec.options.stackTotal) {
+        const total = spec.options.stackTotal.read(nearest);
+        if (usable(total)) element('div',tip,'',labels.idle+'  '+spec.format(spec.scale-total));
+    }
     tip.hidden=false;
     tip.style.left = Math.max(4,Math.min(innerWidth-tip.offsetWidth-5,left+14))+'px';
     tip.style.top = Math.max(4,mouseY+tip.offsetHeight+17 > innerHeight ? mouseY-tip.offsetHeight-12 : mouseY+14)+'px';

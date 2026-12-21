@@ -66,7 +66,7 @@ The script verifies the collector against the packaged checksum, grants the coll
 
 **Units.** Use **MiB / MB** in the top toolbar to choose binary units (powers of 1024, the default) or decimal units (powers of 1000) for all sizes and transfer rates in bytes. Your browser remembers the choice. Bit rates and negotiated port speeds always use decimal units.
 
-**CPU.** The overall CPU charts show active CPU usage in blue and **I/O wait** in orange. Both use a percentage of total CPU time. Linux estimates how much time CPUs were idle with pending I/O. This is separate from active usage and from drive activity.
+**CPU.** The blue area shows active CPU time. The orange band adds **I/O wait**, the time Linux estimates the CPUs were idle with I/O pending. The top edge and headline percentage show their sum. The unfilled area shows remaining idle time. Hover over the chart for a breakdown. Per-core and per-process charts show active CPU time only.
 
 **Memory.** The purple line shows all occupied RAM, including the cache shown in orange. In **Resources → Memory**, **Free** shows unused RAM. **Available** estimates how much RAM Linux can provide to applications without swapping, including memory it can reclaim from cache.
 
