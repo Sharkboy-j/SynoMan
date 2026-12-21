@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -97,7 +98,8 @@ func (h *history) collect(udp *udpMeter) {
 	tasks.network.udp = udp
 	host, _ := os.Hostname()
 	model := systemText("/proc/sys/kernel/syno_hw_version")
-	var processor string
+	// На ARM64 в /proc/cpuinfo может отсутствовать название модели.
+	processor := strings.ToUpper(runtime.GOARCH)
 	for _, line := range strings.Split(systemText("/proc/cpuinfo"), "\n") {
 		if strings.HasPrefix(line, "model name") {
 			_, name, _ := strings.Cut(line, ":")

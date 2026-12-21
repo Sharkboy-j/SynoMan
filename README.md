@@ -10,11 +10,12 @@ The screenshots show the English interface with sample data. The app follows you
 
 ## Install or update
 
-The current SPK targets **r1000** NAS devices running **DSM 7.4-90074 or later**. The development system is a DS1522+. You need a DSM administrator account.
+You need **DSM 7.4-90074 or later** and a DSM administrator account. The release workflow builds a separate SPK for each of the 29 platforms in the [Synology DSM 7.4 Toolkit](https://archive.synology.com/download/ToolChain/toolkit/7.4).
 
-1. Download the `.spk` and matching `.spk.sha256` from [Releases](https://github.com/Sharkboy-j/SynoMan/releases). In the download directory, run `shasum -a 256 -c TaskManager-r1000-1.0.0-11.spk.sha256` with the filename for your release.
-2. In DSM, open **Package Center → Manual Install** and select the SPK. The package ID is `TaskManager`, so an existing installation updates in place.
-3. Launch **Task Manager** from the DSM main menu. If DSM was open during the update, refresh the desktop to load the new UI.
+1. Find your model in [Synology’s hardware table](https://kb.synology.com/en-global/DSM/tutorial/What_kind_of_CPU_does_my_NAS_have). Use the **Package Arch** column. For example, the DS1522+ uses `r1000`.
+2. Download `TaskManager-<platform>-<version>.spk` and the matching `.spk.sha256` from [Releases](https://github.com/Sharkboy-j/SynoMan/releases). In the download directory, run `shasum -a 256 -c TaskManager-r1000-1.0.0-15.spk.sha256` with the filename for your platform and version.
+3. In DSM, open **Package Center → Manual Install** and select the SPK. The package ID is `TaskManager`, so an existing installation updates in place.
+4. Launch **Task Manager** from the DSM main menu. If DSM was open during the update, refresh the desktop to load the new UI.
 
 ### Enable per-process disk and network statistics
 
@@ -24,7 +25,7 @@ For counters belonging to other accounts and UDP accounting, run the following c
 sudo /var/packages/TaskManager/scripts/enable-io
 ```
 
-The script verifies the collector against the packaged checksum, grants the collector `CAP_DAC_READ_SEARCH`, `CAP_SYS_PTRACE` and `CAP_NET_RAW`, then starts or restarts the package. The collector drops `CAP_NET_RAW` after opening the filtered UDP statistics socket. The web gateway runs without these capabilities. Unavailable readings appear as a dash.
+The script verifies the collector against the packaged checksum, grants the collector `CAP_DAC_READ_SEARCH`, `CAP_SYS_PTRACE` and `CAP_NET_RAW`, then starts or restarts the package. The collector drops `CAP_NET_RAW` after opening the filtered UDP statistics socket. The web gateway runs without these capabilities. Older kernels may lack per-process TCP byte counters. Unavailable readings appear as a dash.
 
 ## Using Task Manager
 
@@ -50,20 +51,20 @@ Use Go 1.23 or later, Make, Bash, tar, gzip and shasum. The lint target also req
 
 ```sh
 make lint
-make spk
+make spk-all
 ```
 
-The build cross-compiles the Linux amd64 collector and CGI gateway with CGO disabled. It writes the SPK and its SHA-256 file to `dist/`. The default version comes from [INFO](INFO). To build a specific release locally, run `SPK_VERSION=1.0.1-12 make spk`.
+`make spk-all` builds the Linux collector and CGI gateway once per CPU architecture (amd64, ARM64 and ARMv7) with CGO disabled. It creates one SPK per [DSM platform](platforms.txt), individual checksums and a combined `SHA256SUMS` in `dist/<version>/`.
+
+For a single package in `dist/`, run `make spk PLATFORM=armada38x` or `make spk` for the default `r1000`. The version comes from [INFO](INFO). To override it, run `SPK_VERSION=1.0.1-15 make spk-all`.
 
 ## Release a version
 
-Push a version tag such as `v1.0.1-12` to GitHub. The [release workflow](.github/workflows/release.yml) builds the tagged commit, verifies the checksum and publishes the SPK and checksum together in a GitHub Release. Only the publishing job has write access through the built-in GitHub token.
+Push a version tag such as `v1.0.1-15` to GitHub. The [release workflow](.github/workflows/release.yml) builds all platforms from the tagged commit, verifies the complete set of packages and checksums against `SHA256SUMS`, then publishes them together in one GitHub Release. Only the publishing job has write access through the built-in GitHub token.
 
 | Tag | DSM package version |
 | --- | --- |
-| `v1.0.1-12` or `1.0.1-12` | `1.0.1-12` |
+| `v1.0.1-15` or `1.0.1-15` | `1.0.1-15` |
 | `v1.0.1` or `1.0.1` | `1.0.1-N`, where `N` is the build number in the tagged commit's `INFO` |
 
 Use the full tag to specify the DSM build number explicitly. The same version is applied to the package metadata and the URLs of the desktop assets. Branch pushes do not publish releases.
-
-See [ARCHITECTURE.md](ARCHITECTURE.md) for collection methods, access controls and metric limitations.

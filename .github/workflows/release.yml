@@ -22,14 +22,12 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version: 'stable'
-      - name: Build Synology package
-        run: SPK_VERSION="${GITHUB_REF_NAME#v}" make spk
+      - name: Build SPKs for all DSM platforms
+        run: SPK_VERSION="${GITHUB_REF_NAME#v}" SPK_OUT=dist/release make spk-all
       - uses: actions/upload-artifact@v7
         with:
           name: synoman
-          path: |
-            dist/*.spk
-            dist/*.spk.sha256
+          path: dist/release/
           if-no-files-found: error
 
   publish:
@@ -41,12 +39,17 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: synoman
-      - name: Verify package checksum
-        run: sha256sum --check ./*.spk.sha256
+      - name: Verify the complete package set and individual checksums
+        shell: bash
+        env:
+          LC_ALL: C
+        run: |
+          sha256sum TaskManager-*.spk | diff -u SHA256SUMS -
+          cat TaskManager-*.spk.sha256 | diff -u SHA256SUMS -
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$GITHUB_REF_NAME" ./*.spk ./*.spk.sha256 \
+          gh release create "$GITHUB_REF_NAME" TaskManager-*.spk TaskManager-*.spk.sha256 SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
             --title "SynoMan $GITHUB_REF_NAME"

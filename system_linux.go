@@ -87,7 +87,8 @@ func (c *systemCollector) readCPU(stats *SystemStats) {
 }
 
 func readMemory(stats *SystemStats) {
-	var available, swapFree uint64
+	var available, freeAndCache, swapFree uint64
+	hasAvailable := false
 	for _, line := range strings.Split(systemText("/proc/meminfo"), "\n") {
 		parts := strings.Fields(line)
 		if len(parts) < 2 {
@@ -98,11 +99,18 @@ func readMemory(stats *SystemStats) {
 			stats.MemoryTotal = systemCounter(parts[1]) * 1024
 		case "MemAvailable:":
 			available = systemCounter(parts[1]) * 1024
+			hasAvailable = true
+		case "MemFree:", "Buffers:", "Cached:":
+			freeAndCache += systemCounter(parts[1]) * 1024
 		case "SwapTotal:":
 			stats.SwapTotal = systemCounter(parts[1]) * 1024
 		case "SwapFree:":
 			swapFree = systemCounter(parts[1]) * 1024
 		}
+	}
+	// На старых ядрах без MemAvailable оцениваем доступную память по свободной памяти и кешу.
+	if hasAvailable == false {
+		available = freeAndCache
 	}
 	stats.MemoryUsed = systemDelta(stats.MemoryTotal, available)
 	stats.SwapUsed = systemDelta(stats.SwapTotal, swapFree)
