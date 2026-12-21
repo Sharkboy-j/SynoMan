@@ -4,9 +4,9 @@
 
 SynoMan adds **Task Manager** to the Synology DSM desktop. See which process is using the CPU, which drive is busy, or which network adapter is carrying a transfer. The collector keeps the last hour of measurements in memory on the NAS.
 
-![Task Manager overview with CPU, memory, HDD and network charts above a sortable process table](docs/screenshots/overview.png)
+![CPU, memory, HDD and network charts update above the live process table](docs/animations/overview.gif)
 
-The screenshots show the English interface with sample data. The app follows your DSM session language. When opened directly, it uses the browser language. Russian and English are supported, with English as the fallback.
+The animations show the English interface with sample data. The app follows your DSM session language. When opened directly, it uses the browser language. Russian and English are supported, with English as the fallback.
 
 ## Install or update
 
@@ -68,15 +68,15 @@ The script verifies the collector against the packaged checksum, grants the coll
 
 **Processes.** Search by name, PID or user. Select a row to chart CPU, resident memory, disk reads and writes, and network traffic. Use **Ended processes** to inspect a process that exited during the selected period.
 
-![A selected rsync process with separate CPU, RSS, disk and network charts](docs/screenshots/process.png)
+![Switching between rsync and ffmpeg updates the CPU, memory, disk and network charts](docs/animations/process.gif)
 
 **Resources.** Inspect individual CPU cores, RAM and swap. Select **HDD** to compare drives and volumes, then select a device to see its active time, throughput and IOPS. The overview averages physical HDD activity and excludes volumes from throughput totals.
 
-![HDD activity, throughput and IOPS above individual charts for five drives and a volume](docs/screenshots/storage.png)
+![Activity, throughput and IOPS for all HDDs, then Disk 3 and Volume 1](docs/animations/storage.gif)
 
 **Network.** Switch between bytes and bits per second. The total counts physical ports once. Virtual interfaces have separate charts. Process traffic can include local connections, exclude shared sockets and miss short-lived connections, so process totals may differ from physical port totals.
 
-![Total receive and send rates, physical port link speeds and virtual adapter charts](docs/screenshots/network.png)
+![Total and per-adapter traffic rates switch from bytes to bits per second](docs/animations/network.gif)
 
 ## Build from source
 
