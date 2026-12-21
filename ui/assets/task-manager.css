@@ -67,6 +67,11 @@
 #task-manager-root .key-short {display:none;color:var(--key);font-weight:700;font-size:13px;line-height:1}
 #task-manager-root .chart-meta.paired {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));height:18px;line-height:16px;align-items:center}
 #task-manager-root .chart-meta.paired .key:nth-child(2) {justify-self:end}
+#task-manager-root .chart-meta.named {grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+#task-manager-root .named .key-short {font:inherit;color:inherit}
+#task-manager-root .full .chart-meta.named {grid-template-columns:196px 122px minmax(0,1fr)}
+#task-manager-root .full .named .key:nth-child(2) {justify-self:start}
+#task-manager-root .chart-extra {text-align:right;min-width:0}
 #task-manager-root #traffic .chart-meta {grid-template-columns:156px 170px minmax(0,1fr)}
 #task-manager-root #traffic .key:nth-child(2) {justify-self:start}
 #task-manager-root .network-note {justify-self:end;font-size:12px}
@@ -74,17 +79,29 @@
     #task-manager-root #traffic .chart-meta {grid-template-columns:repeat(2,minmax(0,1fr))}
     #task-manager-root #traffic .key:nth-child(2) {justify-self:end}
     #task-manager-root .network-note {display:none}
+    #task-manager-root .full .chart-meta.named {grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);height:42px;row-gap:6px}
+    #task-manager-root .full .named .key:nth-child(2) {justify-self:end}
+    #task-manager-root .chart-extra {grid-column:1/-1;text-align:left}
+}
+@container (max-width:360px) {
+    #task-manager-root #detailCharts .full:has(.named) .chart-number {font-size:16px}
+    #task-manager-root .named .key-label {display:none}
+    #task-manager-root .named .key-short {display:inline}
+    #task-manager-root .chart-extra {font-size:11px}
 }
 @container (max-width:295px) {
-    #task-manager-root .paired .key-label,#task-manager-root .paired .key::before {display:none}
+    #task-manager-root .paired .key-label,#task-manager-root .paired:not(.named) .key::before {display:none}
     #task-manager-root .paired .key-short {display:inline}
 }
 @container (max-width:205px) {
+    #task-manager-root .chart-meta.named {grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:4px}
+    #task-manager-root .named .key:first-child .key-short {display:none}
     #task-manager-root .paired .key {gap:2px;font-size:10.5px}
     #task-manager-root .chart-title svg {display:none}
 }
 @container (max-width:175px) {
     #task-manager-root .paired .key {font-size:10px}
+    #task-manager-root .named .key::before {width:6px}
 }
 #task-manager-root .key::before {flex:none;content:"";height:3px;width:10px;background:var(--key);border-radius:1px}
 #task-manager-root .plot {position:relative;height:clamp(80px,13vh,155px);min-width:0}
@@ -259,7 +276,8 @@
     #task-manager-root aside {width:100%;display:flex;overflow:auto;border-bottom:1px solid var(--line)}
     #task-manager-root aside .chart {min-width:150px;padding:10px 13px}
     #task-manager-root aside .plot {height:25px}
-    #task-manager-root aside .chart-meta,#task-manager-root aside .chart-meta.paired {display:none}
+    #task-manager-root aside .chart-meta:not(.named) {display:none}
+    #task-manager-root aside .chart:has(.named) {min-width:180px}
     #task-manager-root #details {padding:14px}
     #task-manager-root #detailCharts {gap:16px}
     #task-manager-root #host,#task-manager-root #fps {display:none}

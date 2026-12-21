@@ -28,9 +28,13 @@ let devices = [], selectedDisk = null, bits = false;
 const networkRX = series(labels.receive,colors.receive,p => p.Rx);
 const networkTX = series(labels.send,colors.send,p => p.Tx);
 const overallCPU = series(labels.utilization,colors.cpu,p => p.CPU);
-const memoryLoad = series(labels.used,colors.memory,p => percentOf(p.Memory,system.MemoryTotal));
+const occupiedMemory = p => p.MemoryOccupied ?? p.Memory;
+const memoryPercent = p => pct(percentOf(occupiedMemory(p),system.MemoryTotal));
+const memoryLines = [
+    series(labels.occupied,colors.memory,occupiedMemory),
+    series(labels.cache,colors.cache,p => p.MemoryCached)
+];
 const totalRate = p => rate(p.Rx + p.Tx);
-const memoryNote = p => bytes(p.Memory) + ' ' + labels.of + ' ' + bytes(system.MemoryTotal);
 const cpuNote = () => labels.logicalCPUs + ' · ' + system.Cores.length;
 const busyLine = (id,color) => series(labels.activity,color,p => p.Storage[id]?.[0]);
 const diskNote = id => p => labels.shortRead + ' ' + rate(p.Storage[id]?.[1]) + ' · ' + labels.shortWrite + ' ' + rate(p.Storage[id]?.[2]);
@@ -38,7 +42,8 @@ const diskNote = id => p => labels.shortRead + ' ' + rate(p.Storage[id]?.[1]) + 
 function resources() {
     return [
         {id:'cpu',title:labels.processor,icon:'cpu',lines:[overallCPU],format:pct,max:100,note:cpuNote},
-        {id:'ram',title:labels.memory,icon:'memory',lines:[memoryLoad],format:pct,max:100,note:memoryNote},
+        {id:'ram',title:labels.memory,icon:'memory',lines:memoryLines,format:bytes,max:system.MemoryTotal,
+            primary:memoryPercent,shortLabels:[labels.shortOccupied,labels.cache]},
         {id:'hdd',title:'HDD',icon:'disk',lines:[busyLine('hdd',colors.disk)],format:pct,max:100,note:diskNote('hdd')},
         {id:'net',title:labels.network,icon:'network',lines:[networkRX,networkTX],format:rate,primary:totalRate}
     ];
@@ -86,8 +91,12 @@ function detail() {
         });
     } else if (resource === 'ram') {
         model.textContent = labels.total + ' ' + bytes(system.MemoryTotal);
-        add(labels.physicalMemory,[series(labels.used,colors.memory,p => p.Memory)],bytes,{
-            max:system.MemoryTotal,size:'full',note:p => pct(percentOf(p.Memory,system.MemoryTotal)) + '  ·  ' + labels.available + ' ' + bytes(system.MemoryTotal-p.Memory)
+        add(labels.physicalMemory,memoryLines,bytes,{
+            size:'full',max:system.MemoryTotal,shortLabels:current.shortLabels,
+            primary:p => bytes(occupiedMemory(p)) + ' · ' + memoryPercent(p),
+            extra:p => labels.free + ' ' + bytes(system.MemoryTotal-occupiedMemory(p)) + '  ·  ' +
+                labels.available + ' ' + bytes(system.MemoryTotal-p.Memory),
+            extraTitle:labels.availableHelp
         });
         add(labels.swap,[series(labels.used,colors.cpu,p => p.Swap)],bytes,{
             size:'full',max:system.SwapTotal,note:p => bytes(p.Swap)+' '+labels.of+' '+bytes(system.SwapTotal)

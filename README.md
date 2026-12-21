@@ -4,7 +4,7 @@
 
 SynoMan adds **Task Manager** to the Synology DSM desktop. See which process is using the CPU, which drive is busy, or which network adapter is carrying a transfer. The collector keeps the last hour of measurements in memory on the NAS.
 
-![CPU, memory, HDD and network charts update above the live process table](docs/animations/overview.gif)
+![Live CPU, memory including cache, HDD and network charts above the process table](docs/animations/overview.gif)
 
 The animations show the English interface with sample data. The app follows your DSM session language. When opened directly, it uses the browser language. Russian and English are supported, with English as the fallback.
 
@@ -65,6 +65,8 @@ The script verifies the collector against the packaged checksum, grants the coll
 **Sampling and history.** By default, SynoMan samples once per second and charts show the last minute. Choose 250 ms, 500 ms, 1 s, 2 s or 5 s in the toolbar. This setting applies to every window on the NAS and survives restarts. The chart range is independent, from 5 seconds to 1 hour. Pause freezes your view while collection continues. Restarting the package clears the in-memory history.
 
 **Units.** Use **MiB / MB** in the top toolbar to choose binary units (powers of 1024, the default) or decimal units (powers of 1000) for all sizes and transfer rates in bytes. Your browser remembers the choice. Bit rates and negotiated port speeds always use decimal units.
+
+**Memory.** The purple line shows all occupied RAM, including the cache shown in orange. In **Resources → Memory**, **Free** shows unused RAM. **Available** estimates how much RAM Linux can provide to applications without swapping, including memory it can reclaim from cache.
 
 **Processes.** Search by name, PID or user. Select a row to chart CPU, resident memory, disk reads and writes, and network traffic. Use **Ended processes** to inspect a process that exited during the selected period.
 

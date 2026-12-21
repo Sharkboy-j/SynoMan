@@ -19,6 +19,7 @@ type SystemStats struct {
 	CPU                                          float64
 	Cores                                        []float64
 	MemoryUsed, MemoryTotal, SwapUsed, SwapTotal uint64
+	MemoryOccupied, MemoryCached                 uint64
 	Disks, Volumes                               []StorageStats
 	Network                                      []NetworkStats
 	CPUTime                                      uint64 `json:"-"`
@@ -65,15 +66,16 @@ type request struct {
 }
 
 type point struct {
-	IntervalMS   int
-	Rx, Tx       uint64
-	T            int64
-	CPU          float32
-	Cores        []float32
-	Memory, Swap uint64
-	Storage      map[string][4]float32
-	Net          map[string][2]float32
-	Process      *processMetrics `json:",omitempty"`
+	IntervalMS                   int
+	Rx, Tx                       uint64
+	T                            int64
+	CPU                          float32
+	Cores                        []float32
+	Memory, Swap                 uint64
+	MemoryOccupied, MemoryCached uint64
+	Storage                      map[string][4]float32
+	Net                          map[string][2]float32
+	Process                      *processMetrics `json:",omitempty"`
 }
 
 type closedProcess struct {
@@ -123,6 +125,7 @@ func percent(n float64) float32 {
 
 func systemPoint(at int64, sys SystemStats) point {
 	p := point{T: at, CPU: percent(sys.CPU), Memory: sys.MemoryUsed, Swap: sys.SwapUsed,
+		MemoryOccupied: sys.MemoryOccupied, MemoryCached: sys.MemoryCached,
 		Storage: make(map[string][4]float32), Net: make(map[string][2]float32)}
 	for _, core := range sys.Cores {
 		p.Cores = append(p.Cores, percent(core))

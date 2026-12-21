@@ -1,7 +1,7 @@
 'use strict';
 
 const $ = selector => document.querySelector(selector);
-const colors = {cpu:'#146cce', memory:'#8153c4', disk:'#00856e', volume:'#3872bb', receive:'#057ba5', send:'#ca690e'};
+const colors = {cpu:'#146cce', memory:'#8153c4', cache:'#ca690e', disk:'#00856e', volume:'#3872bb', receive:'#057ba5', send:'#ca690e'};
 const shapes = {
     cpu: 'M4 4h12v12H4zM7 7h6v6H7zM7 1v3m6-3v3M7 16v3m6-3v3M1 7h3m-3 6h3m12-6h3m-3 6h3',
     memory: 'M2 5h16v9H2zM5 8v3m3-3v3m4-3v3m3-3v3M5 14v2m3-2v2m4-2v2m3-2v2',
@@ -94,11 +94,14 @@ function chart(parent, title, lines, format, options={}) {
         key.title = line.name;
         key.style.setProperty('--key',line.color);
         element('span',key,'key-label',line.name);
-        element('span',key,'key-short',i === 0 ? '↓' : '↑');
+        element('span',key,'key-short',options.shortLabels?.[i] ?? (i === 0 ? '↓' : '↑'));
         return element('span',key,'key-number');
     });
     if (keys.length===2) meta.classList.add('paired');
-    const spec = {box, grid, trace, canvas, lines, format, options, reading, keys, meta, title};
+    if (options.shortLabels) meta.classList.add('named');
+    const extra = options.extra ? element('span',meta,'chart-extra') : null;
+    if (extra) extra.title = options.extraTitle;
+    const spec = {box, grid, trace, canvas, lines, format, options, reading, keys, meta, extra, title};
     charts.push(spec);
     visibility.observe(canvas);
     canvas.chart = spec;
@@ -301,6 +304,7 @@ function prepare(spec) {
     const show = n => usable(n) ? format(n) : '—';
     showReading(reading,options.primary ? options.primary(latest) : show(lines[0].read(latest)));
     if (options.note) showReading(meta,options.note(latest));
+    if (spec.extra) showReading(spec.extra,options.extra(latest));
     if (options.connected) spec.box.classList.toggle('connected',options.connected());
     keys.forEach((key,i) => showReading(key,show(lines[i].read(latest))));
 

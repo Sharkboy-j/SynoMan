@@ -87,8 +87,8 @@ func (c *systemCollector) readCPU(stats *SystemStats) {
 }
 
 func readMemory(stats *SystemStats) {
-	var available, freeAndCache, swapFree uint64
-	hasAvailable := false
+	var available, free, buffers, cached, swapFree uint64
+	var hasAvailable, hasFree bool
 	for _, line := range strings.Split(systemText("/proc/meminfo"), "\n") {
 		parts := strings.Fields(line)
 		if len(parts) < 2 {
@@ -100,8 +100,13 @@ func readMemory(stats *SystemStats) {
 		case "MemAvailable:":
 			available = systemCounter(parts[1]) * 1024
 			hasAvailable = true
-		case "MemFree:", "Buffers:", "Cached:":
-			freeAndCache += systemCounter(parts[1]) * 1024
+		case "MemFree:":
+			free = systemCounter(parts[1]) * 1024
+			hasFree = true
+		case "Buffers:":
+			buffers = systemCounter(parts[1]) * 1024
+		case "Cached:":
+			cached = systemCounter(parts[1]) * 1024
 		case "SwapTotal:":
 			stats.SwapTotal = systemCounter(parts[1]) * 1024
 		case "SwapFree:":
@@ -110,9 +115,15 @@ func readMemory(stats *SystemStats) {
 	}
 	// На старых ядрах без MemAvailable оцениваем доступную память по свободной памяти и кешу.
 	if hasAvailable == false {
-		available = freeAndCache
+		available = free + buffers + cached
 	}
 	stats.MemoryUsed = systemDelta(stats.MemoryTotal, available)
+	// Кэш уже входит в занятую физическую память, но частично доступен приложениям.
+	stats.MemoryOccupied = stats.MemoryUsed
+	if hasFree {
+		stats.MemoryOccupied = systemDelta(stats.MemoryTotal, free)
+	}
+	stats.MemoryCached = min(cached, stats.MemoryOccupied)
 	stats.SwapUsed = systemDelta(stats.SwapTotal, swapFree)
 }
 
