@@ -27,7 +27,7 @@ type intervalReply struct {
 
 func validInterval(ms int) bool {
 	switch ms {
-	case minIntervalMS, defaultIntervalMS, 1000, 2000, maxIntervalMS:
+	case minIntervalMS, 500, 1000, 2000, maxIntervalMS:
 		return true
 	}
 	return false

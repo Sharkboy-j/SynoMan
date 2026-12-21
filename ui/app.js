@@ -7,7 +7,11 @@ const body = $('tbody');
 const archive = $('#archive');
 const search = $('#search');
 const intervalPicker = $('#interval');
-let intervalMS = 500, savingInterval = false;
+const byteBaseKey = 'SynoMan.byteBase';
+const byteUnitButtons = document.querySelectorAll('#byteUnits button');
+let byteBase = 1024;
+let intervalMS = Number(intervalPicker.value), savingInterval = false;
+let period = Number($('#period [aria-pressed=true]').dataset.seconds);
 const headers = [...document.querySelectorAll('th')];
 const rows = new Map();
 const states = {
@@ -17,7 +21,7 @@ const states = {
 const collator = new Intl.Collator(locale);
 const identity = proc => proc.PID + '-' + proc.Start;
 const processProtocols = () => system.ProcessUDP ? 'TCP + UDP' : labels.tcpOnly;
-let version = 0, period = 15, view = 'overview', resource = 'cpu';
+let version = 0, view = 'overview', resource = 'cpu';
 let selected = null, paused = false, topology = '', sortKey = 'CPU', descending = true;
 let system, processes = [], oldest, frozenOrder;
 let devices = [], selectedDisk = null, bits = false;
@@ -120,11 +124,13 @@ function detail() {
     }
 }
 
-function networkRate(n) {
-    if (bits === false) return rate(n);
-    const speed = n * 8;
-    const i = Math.min(3,Math.floor(Math.log10(Math.max(1,speed))/3));
-    return decimal(speed / 1000**i) + ' ' + labels.bitRates[i];
+function bitRate(bitsPerSecond) {
+    const i = Math.min(3,Math.floor(Math.log10(Math.max(1,bitsPerSecond))/3));
+    return decimal(bitsPerSecond / 1000**i) + ' ' + labels.bitRates[i];
+}
+
+function networkRate(bytesPerSecond) {
+    return bits ? bitRate(bytesPerSecond * 8) : rate(bytesPerSecond);
 }
 
 function networkView() {
@@ -145,7 +151,7 @@ function networkView() {
             size:'adapter',primary:() => {
                 const link = system.Network[i];
                 if (link.Up === false) return link.Physical ? labels.disconnected : labels.disabled;
-                if (link.Speed > 0) return decimal(link.Speed)+' '+labels.bitRates[2];
+                if (link.Speed > 0) return bitRate(link.Speed * 1_000_000);
                 return labels.enabled;
             }, connected:() => system.Network[i].Up
         });
@@ -444,6 +450,30 @@ worker.onmessage = ({data}) => {
     }
     render();
 };
+
+function updateByteButtons() {
+    for (const btn of byteUnitButtons) {
+        btn.setAttribute('aria-pressed',String(Number(btn.dataset.base) === byteBase));
+    }
+}
+
+try {
+    if (localStorage.getItem(byteBaseKey) === '1000') byteBase = 1000;
+} catch {
+    // В браузере с заблокированным хранилищем выбор действует до закрытия окна.
+}
+updateByteButtons();
+byteUnitButtons.forEach(btn => btn.addEventListener('click',() => {
+    const base = Number(btn.dataset.base);
+    if (base === byteBase) return;
+    byteBase = base;
+    updateByteButtons();
+    try {
+        localStorage.setItem(byteBaseKey,String(byteBase));
+    } catch {}
+    rebuild();
+    render();
+}));
 
 document.querySelectorAll('#units button').forEach(btn => btn.addEventListener('click',() => {
     bits = btn.dataset.bits === 'true';

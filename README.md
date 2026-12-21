@@ -28,7 +28,9 @@ The script verifies the collector against the packaged checksum, grants the coll
 
 ## Using Task Manager
 
-**Sampling and history.** The default interval is 500 ms. Choose 250 ms, 500 ms, 1 s, 2 s or 5 s in the toolbar. This setting applies to every window on the NAS and survives restarts. The chart range is independent, from 5 seconds to 1 hour. Pause freezes your view while collection continues. Restarting the package clears the in-memory history.
+**Sampling and history.** By default, SynoMan samples once per second and charts show the last minute. Choose 250 ms, 500 ms, 1 s, 2 s or 5 s in the toolbar. This setting applies to every window on the NAS and survives restarts. The chart range is independent, from 5 seconds to 1 hour. Pause freezes your view while collection continues. Restarting the package clears the in-memory history.
+
+**Units.** Use **MiB / MB** in the top toolbar to choose binary units (powers of 1024, the default) or decimal units (powers of 1000) for all sizes and transfer rates in bytes. Your browser remembers the choice. Bit rates and negotiated port speeds always use decimal units.
 
 **Processes.** Search by name, PID or user. Select a row to chart CPU, resident memory, disk reads and writes, and network traffic. Use **Ended processes** to inspect a process that exited during the selected period.
 

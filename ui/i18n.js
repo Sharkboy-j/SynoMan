@@ -17,6 +17,11 @@ const messages = {
     resources:['Resources','Ресурсы'],
     network:['Network','Сеть'],
     connecting:['Connecting','Подключение'],
+    byteUnitSystem:['Units for sizes and byte rates','Единицы объёма и скорости в байтах'],
+    mebibyte:['MiB','МиБ'],
+    megabyte:['MB','МБ'],
+    binaryHelp:['Binary units · 1 MiB = 1,048,576 bytes','Двоичные единицы · 1 МиБ = 1 048 576 байт'],
+    decimalHelp:['Decimal units · 1 MB = 1,000,000 bytes','Десятичные единицы · 1 МБ = 1 000 000 байт'],
     intervalHelp:['Refresh interval for all Task Manager windows on this NAS','Интервал обновления для всех окон диспетчера задач на NAS'],
     refreshInterval:['Refresh interval','Интервал обновления'],
     ms250:['250 ms','250 мс'],
@@ -118,7 +123,8 @@ const messages = {
     upTo:['up to','до'],
     minute:['min','мин'],
     second:['s','с'],
-    byteUnits:[['B','KiB','MiB','GiB','TiB'],['Б','КиБ','МиБ','ГиБ','ТиБ']],
+    binaryBytes:[['B','KiB','MiB','GiB','TiB'],['Б','КиБ','МиБ','ГиБ','ТиБ']],
+    decimalBytes:[['B','kB','MB','GB','TB'],['Б','кБ','МБ','ГБ','ТБ']],
     bitRates:[['bit/s','kbit/s','Mbit/s','Gbit/s'],['бит/с','Кбит/с','Мбит/с','Гбит/с']]
 };
 const labels = Object.fromEntries(Object.entries(messages).map(([key,pair]) => [key,pair[language === 'ru' ? 1 : 0]]));

@@ -23,9 +23,13 @@ const clock = timestamp => {
 
 function bytes(n) {
     if (usable(n) === false) return '—';
-    const unit = Math.min(4, Math.floor(Math.log2(Math.max(1,n)) / 10));
-    const scaled = n / 1024 ** unit;
-    return decimal(scaled, scaled >= 100 || unit === 0 ? 0 : 1) + ' ' + labels.byteUnits[unit];
+    const units = byteBase === 1024 ? labels.binaryBytes : labels.decimalBytes;
+    let scaled = n, unit = 0;
+    while (scaled >= byteBase && unit < units.length-1) {
+        scaled /= byteBase;
+        unit++;
+    }
+    return decimal(scaled, scaled >= 100 || unit === 0 ? 0 : 1) + ' ' + units[unit];
 }
 
 function element(tag, parent, className='', text='') {

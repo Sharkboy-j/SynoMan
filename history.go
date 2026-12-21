@@ -8,7 +8,7 @@ import (
 
 const (
 	minIntervalMS     = 250
-	defaultIntervalMS = 500
+	defaultIntervalMS = 1000
 	maxIntervalMS     = 5000
 	capacity          = int(time.Hour/(minIntervalMS*time.Millisecond)) + 1
 )

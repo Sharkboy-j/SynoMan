@@ -21,21 +21,25 @@
     </nav>
     <div id="right">
         <span id="status" data-i18n="connecting"></span>
+        <div id="byteUnits" role="group" data-i18n-aria-label="byteUnitSystem">
+            <button data-base="1024" data-i18n="mebibyte" data-i18n-title="binaryHelp"></button>
+            <button data-base="1000" data-i18n="megabyte" data-i18n-title="decimalHelp"></button>
+        </div>
         <label class="refresh" data-i18n-title="intervalHelp">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 8a7 7 0 1 0 0 4M17 3v5h-5"/></svg>
             <select id="interval" data-i18n-aria-label="refreshInterval">
                 <option value="250" data-i18n="ms250"></option>
-                <option value="500" selected data-i18n="ms500"></option>
-                <option value="1000" data-i18n="sec1"></option>
+                <option value="500" data-i18n="ms500"></option>
+                <option value="1000" selected data-i18n="sec1"></option>
                 <option value="2000" data-i18n="sec2"></option>
                 <option value="5000" data-i18n="sec5"></option>
             </select>
         </label>
         <div id="period" role="group" data-i18n-aria-label="chartPeriod">
             <button data-seconds="5" data-i18n="sec5"></button>
-            <button data-seconds="15" aria-pressed="true" data-i18n="sec15"></button>
+            <button data-seconds="15" data-i18n="sec15"></button>
             <button data-seconds="30" data-i18n="sec30"></button>
-            <button data-seconds="60" data-i18n="min1"></button>
+            <button data-seconds="60" aria-pressed="true" data-i18n="min1"></button>
             <button data-seconds="300" data-i18n="min5"></button>
             <button data-seconds="900" data-i18n="min15"></button>
             <button data-seconds="3600" data-i18n="hour1"></button>
