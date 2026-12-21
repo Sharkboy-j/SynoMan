@@ -1,5 +1,5 @@
 package="TaskManager"
-version="1.0.0-19"
+version="1.0.0-20"
 displayname="Task Manager"
 displayname_rus="Диспетчер задач"
 maintainer="Home"

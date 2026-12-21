@@ -125,7 +125,7 @@
 #task-manager-root #search::placeholder {color:#687c90}
 #task-manager-root #filter:focus-within {border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 #task-manager-root #list {overflow:auto;min-height:180px;flex:1;border-top:1px solid var(--line)}
-#task-manager-root table {width:100%;min-width:1060px;text-align:right;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:12.5px}
+#task-manager-root table {width:100%;min-width:1120px;text-align:right;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:12.5px}
 #task-manager-root th,#task-manager-root td {padding:0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:33px;border-bottom:1px solid #edf1f6}
 #task-manager-root th {position:sticky;z-index:2;top:0;background:#f4f7fb;color:#435871;font-size:12px;font-weight:500;border-color:var(--line);border-right:1px solid #e3eaf1;height:32px}
 #task-manager-root th button {width:100%;height:100%;justify-content:end;gap:4px}
@@ -133,11 +133,13 @@
 #task-manager-root th[aria-sort] {color:#075aaa;background:#e6f1ff}
 #task-manager-root th[aria-sort] button::after {content:"";width:5px;height:5px;transform:rotate(45deg);border-right:1.5px solid;border-bottom:1.5px solid;margin-bottom:3px}
 #task-manager-root th[aria-sort=ascending] button::after {transform:rotate(225deg);margin:3px 0 0}
-#task-manager-root th[data-key="Name"] {width:16%}
-#task-manager-root th[data-key="PID"],#task-manager-root th[data-key="CPU"] {width:6%}
-#task-manager-root th[data-key="User"] {width:13%}
-#task-manager-root th[data-key="Threads"] {width:7%}
-#task-manager-root th:last-child {width:10%}
+#task-manager-root th[data-key="Name"] {width:12.8%}
+#task-manager-root th[data-key="PID"],#task-manager-root th[data-key="CPU"] {width:5.5%}
+#task-manager-root th[data-key="User"] {width:9.2%}
+#task-manager-root th[data-key="Memory"] {width:7%}
+#task-manager-root th[data-key^="Group"] {width:8.3%}
+#task-manager-root th[data-key="Threads"] {width:6.3%}
+#task-manager-root th:last-child {width:7.7%}
 #task-manager-root :is(th,td):is(:first-child,:nth-child(3),:last-child) {text-align:left}
 #task-manager-root th:is(:first-child,:nth-child(3),:last-child) button {justify-content:start}
 #task-manager-root :is(th,td):first-child {padding-left:20px}
@@ -201,7 +203,17 @@
     #task-manager-root .storage-summary {grid-template-columns:1fr}
 }
 #task-manager-root #selected .heading {padding:9px 18px 0 21px}
+#task-manager-root #identity {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
 #task-manager-root #selected .chart {padding-top:10px}
+@media (min-width:1051px) {
+    #task-manager-root #selected .summary:has(>:nth-child(5)) {grid-template-columns:repeat(5,minmax(0,1fr))}
+    #task-manager-root #selected .summary:has(>:nth-child(5)) .chart {padding-inline:11px}
+}
+@container (max-width:235px) {
+    #task-manager-root #selected .chart-number {font-size:17px}
+    #task-manager-root #selected .chart-title {font-size:13px;gap:4px}
+    #task-manager-root #selected .chart-meta {font-size:11px;gap:4px}
+}
 #task-manager-root #tip {position:fixed;z-index:10;pointer-events:none;background:#182d43;color:white;border-radius:5px;padding:9px 12px;font-size:12px;line-height:1.7;box-shadow:0 2px 6px #0e23392b;white-space:pre-line}
 #task-manager-root #tip strong {display:block;font-weight:550;color:#c1d5e8}
 #task-manager-root #tip .interval {color:#c1d5e8;font-size:11px}
@@ -227,7 +239,13 @@
     #task-manager-root .summary {grid-template-columns:repeat(2,minmax(0,1fr))}
     #task-manager-root .summary .chart:nth-child(3) {border-left:0}
     #task-manager-root .summary .chart:nth-child(n+3) {border-top:1px solid var(--line)}
+    #task-manager-root #selected .summary:has(>:nth-child(5)) .chart:nth-child(3) {grid-column:1/-1}
+    #task-manager-root #selected .summary:has(>:nth-child(5)) .chart:nth-child(4) {border-left:0}
     #task-manager-root #overview .plot,#task-manager-root #selected .plot {height:clamp(66px,10vh,110px)}
+}
+@media (max-width:1280px) {
+    #task-manager-root th,#task-manager-root td {padding-inline:5px}
+    #task-manager-root table {font-size:12px}
 }
 @media (max-width:1200px) {
     #task-manager-root header {padding:0 10px} #task-manager-root nav button {padding:0 9px}
@@ -270,6 +288,7 @@
     #task-manager-root #selected .plot {height:68px}
     #task-manager-root #tasks {min-height:440px}
     #task-manager-root #tasks:has(#selected:not([hidden])) {min-height:890px}
+    #task-manager-root #tasks:has(#selected:not([hidden]) .chart:nth-child(5)) {min-height:1020px}
     #task-manager-root .tools {flex-wrap:wrap}
     #task-manager-root #filter {flex:auto}
     #task-manager-root #resources {flex-direction:column}

@@ -4,6 +4,7 @@ import (
 	"math"
 	"sync"
 	"time"
+	"unique"
 )
 
 const (
@@ -40,6 +41,11 @@ type NetworkStats struct {
 	Up       bool
 }
 
+type groupMemory struct {
+	Name         string
+	Cache, Total uint64
+}
+
 type ProcessStats struct {
 	Rx, Tx            float64
 	PID               int
@@ -47,6 +53,7 @@ type ProcessStats struct {
 	Name, User, State string
 	CPU               float64
 	Memory            uint64
+	Group             *groupMemory `json:",omitempty"`
 	Read, Write       float64
 	Threads           int
 	IOAvailable       bool
@@ -75,7 +82,8 @@ type point struct {
 	MemoryOccupied, MemoryCached uint64
 	Storage                      map[string][4]float32
 	Net                          map[string][2]float32
-	Process                      *processMetrics `json:",omitempty"`
+	Process                      *[8]float32 `json:",omitempty"`
+	groups                       map[unique.Handle[string]][2]float32
 }
 
 type closedProcess struct {
@@ -98,6 +106,7 @@ type processMetrics [6]float32
 type change struct {
 	at      int64
 	metrics processMetrics
+	group   unique.Handle[string]
 }
 
 type timeline struct {
@@ -185,6 +194,7 @@ func (h *history) add(now time.Time, sys SystemStats, processes []ProcessStats, 
 		expired = true
 	}
 	h.ring[h.next] = frame
+	stored := &h.ring[h.next]
 	h.next = (h.next + 1) % capacity
 	h.count++
 	h.system, h.processes = sys, processes
@@ -203,13 +213,23 @@ func (h *history) add(now time.Time, sys SystemStats, processes []ProcessStats, 
 		if p.IOAvailable == false {
 			metrics[2], metrics[3] = -1, -1
 		}
+		// Кэш меняется сразу у всей группы. Храним пару счётчиков один раз за срез,
+		// а в истории каждого PID отмечаем только смену группы.
+		var group unique.Handle[string]
+		if p.Group != nil {
+			group = unique.Make(p.Group.Name)
+			if stored.groups == nil {
+				stored.groups = make(map[unique.Handle[string]][2]float32)
+			}
+			stored.groups[group] = [2]float32{float32(p.Group.Cache), float32(p.Group.Total)}
+		}
 		// У спящих процессов тысячи одинаковых отсчётов. Сохраняем изменения и границы пропусков.
 		n := len(line.changes)
 		if n > 0 && line.seen != previous {
-			line.changes = append(line.changes, change{line.seen + 1, processMetrics{-1}})
+			line.changes = append(line.changes, change{at: line.seen + 1, metrics: processMetrics{-1}})
 		}
-		if n == 0 || line.seen != previous || line.changes[n-1].metrics != metrics {
-			line.changes = append(line.changes, change{at, metrics})
+		if n == 0 || line.seen != previous || line.changes[n-1].metrics != metrics || line.changes[n-1].group != group {
+			line.changes = append(line.changes, change{at: at, metrics: metrics, group: group})
 		}
 		line.last, line.seen = p, at
 	}
@@ -284,10 +304,16 @@ func (h *history) snapshot(q request) response {
 				pos++
 			}
 			if pos >= 0 && line.changes[pos].metrics[0] >= 0 {
-				metrics := line.changes[pos].metrics
+				sample := line.changes[pos]
+				metrics := [8]float32{6: -1, 7: -1}
+				copy(metrics[:], sample.metrics[:])
+				if memory, ok := p.groups[sample.group]; ok {
+					metrics[6], metrics[7] = memory[0], memory[1]
+				}
 				p.Process = &metrics
 			}
 		}
+		p.groups = nil
 		s.Points[i] = p
 	}
 	return s

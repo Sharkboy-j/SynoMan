@@ -70,7 +70,9 @@ The script verifies the collector against the packaged checksum, grants the coll
 
 **Processes.** Search by name, PID or user. Select a row to chart CPU, resident memory, disk reads and writes, and network traffic. Use **Ended processes** to inspect a process that exited during the selected period.
 
-![Switching between rsync and ffmpeg updates the CPU, memory, disk and network charts](docs/animations/process.gif)
+**Process and group memory.** **RSS** shows the resident memory of a single process. **Group RAM** includes **Group cache** and covers the entire container or service. Processes in the same Linux memory group share these figures, so count them only once. Select a row to see the group total and its cache on a separate chart. A dash means no separate group measurement is available.
+
+![Switching between rsync and ffmpeg updates the CPU, RSS, group memory, disk and network charts](docs/animations/process.gif)
 
 **Resources.** Inspect individual CPU cores, RAM and swap. Select **HDD** to compare drives and volumes, then select a device to see its active time, throughput and IOPS. The overview averages physical HDD activity and excludes volumes from throughput totals.
 

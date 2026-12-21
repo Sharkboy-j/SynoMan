@@ -173,6 +173,12 @@ function processCharts() {
         {icon:'cpu',max:100,note:() => labels.cpuShare});
     chart(parent,labels.memory,[series('RSS',colors.memory,p => p.Process?.[1])],bytes,
         {icon:'memory',note:() => labels.residentMemory});
+    if (selected.Group || samples.some(p => usable(p.Process?.[7]))) {
+        chart(parent,labels.groupTotal,[
+            series(labels.occupied,colors.memory,p => p.Process?.[7]),
+            series(labels.cache,colors.cache,p => p.Process?.[6])
+        ],bytes,{icon:'memory',shortLabels:[labels.shortOccupied,labels.cache],dashSecond:true});
+    }
     chart(parent,labels.disk,[
         series(labels.read,colors.disk,p => p.Process?.[2]),
         series(labels.write,colors.send,p => p.Process?.[3])
@@ -265,16 +271,21 @@ function updateRow(tr,p) {
     tr.process = p;
     const closed = p.Last != null;
     const fields = [p.Name,p.PID,p.User,closed ? '—' : pct(p.CPU),closed ? '—' : bytes(p.Memory),
+        closed ? '—' : bytes(p.Group?.Cache),closed ? '—' : bytes(p.Group?.Total),
         p.IOAvailable && closed === false ? rate(p.Read) : '—',p.IOAvailable && closed === false ? rate(p.Write) : '—',
         closed ? '—' : rate(p.Rx),closed ? '—' : rate(p.Tx),
         closed ? '—' : p.Threads,closed ? clock(p.Last).slice(0,8) : states[p.State] || p.State];
     fields.forEach((text,i) => {
         const cell = tr.cells[i];
-        if (i>=3 && i<=9) showReading(cell,String(text));
+        if (i>=3 && i<fields.length-1) showReading(cell,String(text));
         else if (cell.textContent !== String(text)) cell.textContent = text;
     });
     tr.cells[3].style.setProperty('--share', (closed ? 0 : p.CPU) + '%');
     tr.cells[4].style.setProperty('--share', (closed ? 0 : Math.min(100,percentOf(p.Memory,system.MemoryTotal)))+'%');
+    if (closed === false) {
+        tr.cells[5].title = p.Group ? p.Group.Name + ' · ' + labels.groupCacheHelp : labels.groupUnavailable;
+        tr.cells[6].title = p.Group ? p.Group.Name + ' · ' + labels.groupTotalHelp : labels.groupUnavailable;
+    }
     tr.setAttribute('aria-selected',String(selected != null && identity(selected) === identity(p)));
     tr.title = p.Name + ' · PID ' + p.PID + ' · ' + p.User + (closed ? ' · ' + labels.lastActive + ' ' + clock(p.Last) : ' · ' + labels.openCharts);
 }
@@ -299,16 +310,18 @@ function renderTable() {
         if (key === column) header.setAttribute('aria-sort',descending ? 'descending' : 'ascending');
         else header.removeAttribute('aria-sort');
     }
+    const groupKey = column === 'GroupCache' ? 'Cache' : column === 'GroupTotal' ? 'Total' : null;
+    const sortValue = p => groupKey ? p.Group?.[groupKey] : p[column];
     matches.sort((a,b) => {
         if (frozenOrder) return (frozenOrder.get(identity(a)) ?? Infinity) - (frozenOrder.get(identity(b)) ?? Infinity);
-        if ((column === 'Rx' || column === 'Tx') && usable(a[column]) !== usable(b[column])) {
-            return usable(a[column]) ? -1 : 1;
-        }
-        const cmp = typeof a[column] === 'string' ? collator.compare(a[column],b[column]) : a[column] - b[column];
+        const left = sortValue(a), right = sortValue(b);
+        if (usable(left) !== usable(right)) return usable(left) ? -1 : 1;
+        if (groupKey && left === right && a.Memory !== b.Memory) return b.Memory - a.Memory;
+        const cmp = typeof left === 'string' ? collator.compare(left,right) : left - right;
         return (descending ? -cmp : cmp) || a.PID-b.PID;
     });
     matchingRows = matches;
-    $('#empty').hidden = matches.length === 0;
+    $('#empty').hidden = matches.length > 0;
     renderVisibleRows();
 }
 
@@ -361,8 +374,22 @@ function render() {
     $('time').textContent = clock(last);
     if (selected) {
         const p = processes.find(p => identity(p) === identity(selected));
+        if (p?.Group) {
+            const firstGroup = selected.Group == null;
+            selected = p;
+            if (firstGroup) rebuild();
+        }
         $('#selected h2').textContent = (p || selected).Name;
-        $('#identity').textContent = 'PID ' + selected.PID + ' · ' + selected.User + ' · ' + (p ? (states[p.State] || p.State) : labels.ended) + ' · ' + processProtocols();
+        const info = $('#identity');
+        const group = (p || selected).Group;
+        const details = ['PID ' + selected.PID,selected.User,p ? (states[p.State] || p.State) : labels.ended,processProtocols()];
+        if (group) {
+            const docker = group.Name.match(/(?:^|\/)(?:docker\/|docker-)([a-f0-9]{12})[a-f0-9]{52}(?:\.scope)?$/);
+            details.push(docker ? 'Docker ' + docker[1] : labels.group + ' ' + group.Name.split('/').at(-1));
+            if (p) details.push(labels.groupProcesses + ' ' + processes.filter(row => row.Group?.Name === group.Name).length);
+        }
+        info.textContent = details.join(' · ');
+        info.title = group ? group.Name + ' · ' + labels.groupTotalHelp : labels.groupUnavailable;
     }
     renderTable();
     refreshCharts();

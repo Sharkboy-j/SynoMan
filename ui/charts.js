@@ -374,11 +374,15 @@ function prepare(spec) {
             prior=p.T;
             before=n;
         }
+        // Если почти вся память группы занята кэшем, пунктир оставляет видимой линию общего объёма.
+        const dash = options.dashSecond && index === 1 ? [6,5] : null;
+        if (dash) trace.setLineDash(dash);
         trace.strokeStyle=line.color;
         trace.stroke();
+        if (dash) trace.setLineDash([]);
         const to = grouped ? grouped.at(-1)?.n : line.read(latest);
         const from = step ? (lastEnds?.[index]?.to ?? before) : null;
-        return {from,to,anchor,before,slope,color:line.color};
+        return {from,to,anchor,before,slope,color:line.color,dash};
     });
 }
 
@@ -411,8 +415,10 @@ function paint(spec,progress) {
             const x0=end.anchor*zoom+shift, y0=yAt(end.before);
             ctx.moveTo(x0,y0);
             curveTo(ctx,x0,y0,right,y,end.slope*factor/zoom);
+            if (end.dash) ctx.setLineDash(end.dash);
             ctx.strokeStyle=end.color;
             ctx.stroke();
+            if (end.dash) ctx.setLineDash([]);
         }
         ctx.beginPath();
         ctx.fillStyle=end.color;

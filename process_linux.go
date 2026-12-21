@@ -18,6 +18,7 @@ type processCounters struct {
 
 type processCollector struct {
 	network           processNetwork
+	groups            map[string]*groupMemory
 	previous, current map[int]processCounters
 	lastSample        time.Time
 	lastCPUTime       uint64
@@ -112,6 +113,7 @@ func (c *processCollector) readProcess(proc int, entry string, p *ProcessStats, 
 		return false
 	}
 	p.User = c.username(dir)
+	p.Group = c.processGroup(dir)
 	if c.network.index(dir, p.PID) == false {
 		p.Rx, p.Tx = -1, -1
 	}
@@ -136,6 +138,7 @@ func (c *processCollector) sample(now time.Time, cpuTime uint64) []ProcessStats 
 	}
 
 	if c.previous == nil {
+		c.groups = make(map[string]*groupMemory)
 		c.previous = make(map[int]processCounters, len(entries))
 		c.current = make(map[int]processCounters, len(entries))
 	}
@@ -144,6 +147,7 @@ func (c *processCollector) sample(now time.Time, cpuTime uint64) []ProcessStats 
 		c.refreshUsers = now.Add(5 * time.Minute)
 	}
 	clear(c.current)
+	clear(c.groups)
 	c.network.begin()
 	elapsed := now.Sub(c.lastSample).Seconds()
 	procFD := int(proc.Fd())
